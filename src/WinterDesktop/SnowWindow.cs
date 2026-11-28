@@ -176,7 +176,7 @@ namespace WinterDesktop
 		private void ShowScreenStatus()
 		{
 			RefreshWindows();
-			var report=new StringBuilder("snowlit 1.4.2 · Диагностика экранов");
+			var report=new StringBuilder("snowlit 1.4.3 · Диагностика экранов");
 			report.AppendLine().AppendLine();
 			int n=0;
 			foreach (var screen in world.Screens) {
@@ -267,6 +267,21 @@ namespace WinterDesktop
 				if (!paused && !Suspended && vehicle != null) { vehicle.Demonstrate(); Render(); }
 			};
 			snow.DropDownItems.Add(demo);
+            var santa=new ToolStripMenuItem("Показать событие: Санта с подарками");
+            snow.DropDownItems.Add(santa);
+            snow.DropDownOpening+=delegate {
+                santa.Enabled=!paused && !Suspended && !world.Santa.Busy &&
+                    world.Screens.Exists(s=>world.Santa.Available(world,s));
+            };
+            santa.Click+=delegate {
+                Point at=Cursor.Position;
+                at.Offset(-desktop.Left,-desktop.Top);
+                if(paused || Suspended)return;
+                var target=world.Screens.Find(s=>s.Bounds.Contains(at) && world.Santa.Available(world,s))
+                    ?? world.Screens.Find(s=>world.Santa.Available(world,s));
+                world.Santa.Start(target);
+                Render();
+            };
 			snow.DropDownItems.Add("Очистить снег и снеговиков", null, delegate
 			{
 				world.Clear();
@@ -295,7 +310,7 @@ namespace WinterDesktop
 			});
 			help.DropDownItems.Add("О приложении", null, delegate
 			{
-				MessageBox.Show("snowlit 1.4.2\nСнег и снеговики на рабочем столе.\n\nДвойной щелчок по значку — пауза.\nCtrl+Shift+Q — выход.\nНастройки сохраняются автоматически.\nРаботает без интернета и установки.", "snowlit", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+				MessageBox.Show("snowlit 1.4.3\nСнег и снеговики на рабочем столе.\n\nДвойной щелчок по значку — пауза.\nCtrl+Shift+Q — выход.\nНастройки сохраняются автоматически.\nРаботает без интернета и установки.", "snowlit", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			});
 			exitItem = new ToolStripMenuItem("Выход · Ctrl+Shift+Q", null, delegate
 			{

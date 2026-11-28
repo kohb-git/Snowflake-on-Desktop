@@ -32,6 +32,7 @@ namespace WinterDesktop
 
 		internal Ball Held;
 
+		internal readonly SantaFlight Santa=new SantaFlight();
 		private readonly Random random;
 
 		private double time;
@@ -600,6 +601,7 @@ namespace WinterDesktop
 			StepFlakes(dt);
 			StepLoose(dt);
 			StepPlows(dt);
+			Santa.Step(this,dt);
 			UpdateAnchors();
 			StepBalls(dt);
 			UpdateAnchors();
@@ -963,6 +965,7 @@ namespace WinterDesktop
 			Balls.Clear();
 			Loose.Clear();
 			Spray.Clear();
+			Santa.Reset();
 			Dust.Clear();
 			trackedSnowPointer = false;
 		}

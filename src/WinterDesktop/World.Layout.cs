@@ -10,6 +10,7 @@ namespace WinterDesktop
 		{
 			windowSnapshot = null;
 			LayoutVersion++;
+			Santa.Reset();
 			Screens = screens;
 			Taskbars.Clear();
 			Flakes.Clear();

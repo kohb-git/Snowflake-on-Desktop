@@ -46,6 +46,7 @@ namespace WinterDesktop
 			var allEffects = g.Save();
 			ClipEffects(g, world, false);
 			DrawFlakes(g, world);
+			world.Santa.Draw(g,world);
 			g.Restore(allEffects);
 			var lightsState = g.Save();
 			ClipEffects(g, world, true);
