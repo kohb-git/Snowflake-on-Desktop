@@ -8,8 +8,7 @@
 
 [Скачать для Windows](https://github.com/kohb-git/Snowflake-on-Desktop/releases/latest) · [История изменений](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/kohb-git/Snowflake-on-Desktop/issues)
 
-Анимация выше отрисована движком snowlit на демонстрационной сцене. [Архивный ролик QuietSnow — MP4, 19 секунд](docs/media/QuietSnow-demo.mp4) показывает раннюю концепцию проекта.
-
+Анимация выше отрисована движком snowlit на демонстрационной сцене. 
 ## Начало работы
 
 1. Скачайте EXE из раздела **Assets** последнего выпуска. Сохраните его в папке, доступной для записи, и запустите.
