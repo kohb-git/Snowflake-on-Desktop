@@ -4,9 +4,13 @@
 
 Снег для рабочего стола Windows. Снежинки оседают на рамах окон, гирлянды покачиваются при перемещении, а вдоль нижнего края экрана трактор загружает снег в самосвал.
 
+[Стабильная версия для Windows](https://github.com/kohb-git/Snowflake-on-Desktop/releases/latest) · **[Скачать Snowlit 2.0 Beta 1 для Windows (.exe)](https://github.com/kohb-git/Snowflake-on-Desktop/releases/download/v2.0.0-beta.1/Snowlit-2.0.0-beta.1.exe)**
+
+Чтобы попробовать все четыре сезона, закройте запущенную копию Snowlit через трей и запустите скачанный EXE. [Описание беты](https://github.com/kohb-git/Snowflake-on-Desktop/releases/tag/v2.0.0-beta.1)
+
 ![Снег, гирлянда и погрузка в самосвал](docs/media/snowlit-preview.gif)
 
-[Скачать для Windows](https://github.com/kohb-git/Snowflake-on-Desktop/releases/latest) · [История изменений](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/kohb-git/Snowflake-on-Desktop/issues)
+[История изменений](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/kohb-git/Snowflake-on-Desktop/issues)
 
 Анимация выше отрисована движком snowlit на демонстрационной сцене. 
 ## Начало работы
@@ -26,4 +30,3 @@
 Выберите **Справка и обновления → Проверить обновления…** и подтвердите установку. Начиная с версии 1.1.1 приложение проверяет SHA-256 загруженного EXE, заменяет файл в прежней папке и перезапускается. **Справка и обновления → Что нового?** открывает описание установленной версии на GitHub.
 
 [Сборка, тесты и происхождение исходников](docs/DEVELOPMENT.md)
-

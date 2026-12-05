@@ -4,9 +4,13 @@
 
 Snow for your Windows desktop. Flakes settle on window frames, string lights sway when you move a window, and a tractor loads snow into a tipper along the bottom of the screen.
 
+[Stable release for Windows](https://github.com/kohb-git/Snowflake-on-Desktop/releases/latest) · **[Download Snowlit 2.0 Beta 1 for Windows (.exe)](https://github.com/kohb-git/Snowflake-on-Desktop/releases/download/v2.0.0-beta.1/Snowlit-2.0.0-beta.1.exe)**
+
+To try all four seasons, quit Snowlit from the system tray and run the downloaded EXE. [Beta release notes](https://github.com/kohb-git/Snowflake-on-Desktop/releases/tag/v2.0.0-beta.1)
+
 ![Snow collecting on a window, glowing lights and a tractor loading a truck](docs/media/snowlit-preview.gif)
 
-[Download for Windows](https://github.com/kohb-git/Snowflake-on-Desktop/releases/latest) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/kohb-git/Snowflake-on-Desktop/issues)
+[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/kohb-git/Snowflake-on-Desktop/issues)
 
 The animation uses the current snowlit renderer in a staged desktop scene.
 
@@ -27,4 +31,3 @@ The animation uses the current snowlit renderer in a staged desktop scene.
 Choose **Справка и обновления → Проверить обновления…** (Check for updates) and confirm. Since version 1.1.1, snowlit verifies the download against the release asset’s SHA-256, replaces the executable in place, and restarts. **Справка и обновления → Что нового?** (What’s new?) opens the GitHub notes for the installed version.
 
 [Build instructions, tests, and source history](docs/DEVELOPMENT.md)
-
