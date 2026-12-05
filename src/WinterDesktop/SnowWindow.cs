@@ -146,9 +146,23 @@ namespace WinterDesktop
 			}
 		}
 
-		private void ApplyPreferences()
+		private static readonly string[] SeasonNames={"Зима","Весна","Лето","Осень"};
+        private static readonly string[] EventNames={"Машина в снегу","Вихрь лепестков","Танец светлячков","Уборка листьев"};
+        private ToolStripMenuItem seasonMenu, eventItem;
+        private void UpdateTrayLabels(){
+            string season=SeasonNames[preferences.Season];
+            seasonMenu.Text=season;
+            eventItem.Text="Показать событие · "+EventNames[preferences.Season];
+            pauseItem.Text=pauseUntil.HasValue ? "Продолжить сейчас (пауза до "+pauseUntil.Value.ToLocalTime().ToShortTimeString()+")"
+                : paused ? "Продолжить анимацию" : "Приостановить анимацию";
+            pauseItem.Checked=paused;
+            tray.Text="Snowlit · "+season+(paused?" · пауза":"");
+        }
+
+        private void ApplyPreferences()
 		{
-			world.Display = preferences;
+			UpdateTrayLabels();
+            world.Display = preferences;
 			world.GarlandEnabled = preferences.Garland;
 			world.SetIntensity(preferences.Intensity);
 			world.SetAccumulation(preferences.Ground, preferences.Windows);
@@ -176,7 +190,7 @@ namespace WinterDesktop
 		private void ShowScreenStatus()
 		{
 			RefreshWindows();
-			var report=new StringBuilder("snowlit 1.4.3 · Диагностика экранов");
+			var report=new StringBuilder("Snowlit 2.0 · Диагностика экранов");
 			report.AppendLine().AppendLine();
 			int n=0;
 			foreach (var screen in world.Screens) {
@@ -185,18 +199,20 @@ namespace WinterDesktop
 				report.AppendLine("Экран " + ++n + " · " + screen.Id);
 				report.AppendLine("Границы: " + bounds + ". Рабочая область эффекта: " + work);
 				report.AppendLine("Масштаб: " + (screen.Dpi>0 ? Math.Round(screen.Dpi*100.0/96)+"%" : "не определён"));
-				report.AppendLine("Снег: " + (preferences.SnowOn(screen.Id) ? preferences.Intensity+"%" : "выключен") +
-					". Гирлянда: " + (preferences.LightsOn(screen.Id) ? "включена" : "выключена"));
-				report.AppendLine(pauseUntil.HasValue ? "Эффекты скрыты до " + pauseUntil.Value.ToLocalTime().ToShortTimeString() :
-					paused ? "Анимация приостановлена." : Suspended ? "Сеанс заблокирован или компьютер спит." :
-					world.FullScreenCovers.Exists(r=>r.Contains(screen.SnowArea)) ? "Активное полноэкранное окно скрывает эффекты." :
-					"Снег виден на свободном рабочем столе. Гирлянда видна на подходящих неразвёрнутых окнах.");
-				report.AppendLine();
+				bool enabled=preferences.SnowOn(screen.Id);
+                int density=preferences.Autumn?preferences.LeafIntensity:preferences.Season==1?preferences.PetalDensity:
+                    preferences.Season==2?preferences.FireflyDensity:preferences.Intensity;
+                report.AppendLine("Сезон: "+SeasonNames[preferences.Season]+". Интенсивность: "+(enabled?density+"%":"выключено"));
+                if(preferences.Season==0)report.AppendLine("Гирлянда: "+(preferences.LightsOn(screen.Id)?"включена":"выключена"));
+                if(paused || Suspended || world.FullScreenCovers.Exists(r=>r.Contains(screen.SnowArea)))
+                    report.AppendLine(paused?"Анимация приостановлена.":Suspended?"Сеанс заблокирован или компьютер спит.":
+                        "Активное полноэкранное окно скрывает эффекты.");
+                report.AppendLine();
 			}
 			DisplayTools.Report(report.ToString());
 		}
 
-		private void OpenOptions()
+		internal void OpenOptions()
 		{
 			if (options != null && !options.IsDisposed)
 			{
@@ -232,7 +248,9 @@ namespace WinterDesktop
 				ApplyPreferences();
 				Render();
 				return true;
-			});
+			}, ShowScreenStatus, delegate {
+                if(!SetupScreens(true))return false; RefreshWindows(); Render(); return true;
+            });
 			options.Show();
 		}
 
@@ -245,44 +263,45 @@ namespace WinterDesktop
 			base.TopMost = true;
 			base.AutoScaleMode = AutoScaleMode.None;
 			ContextMenuStrip contextMenuStrip = new ContextMenuStrip();
-			pauseItem = new ToolStripMenuItem("Приостановить снег", null, delegate { TogglePause(); });
+			pauseItem = new ToolStripMenuItem("Приостановить анимацию", null, delegate { TogglePause(); });
 			contextMenuStrip.Items.Add(pauseItem);
-			contextMenuStrip.Items.Add("Настройки…", null, delegate
+			contextMenuStrip.Items.Add("Настройки и сезоны…", null, delegate
 			{
 				BeginInvoke((Action)delegate { if (!closing) OpenOptions(); });
 			});
-			var snow = new ToolStripMenuItem("Снег");
+			var snow = seasonMenu = new ToolStripMenuItem();
 			contextMenuStrip.Items.Add(snow);
 			snow.DropDownItems.Add("Пауза на 30 минут", null, delegate { PauseFor(30); });
 			snow.DropDownItems.Add("Пауза на 2 часа", null, delegate { PauseFor(120); });
 			snow.DropDownItems.Add(new ToolStripSeparator());
-			var demo = new ToolStripMenuItem("Показать событие: машина в снегу");
-			Func<Snowplow, bool> available = v => !v.Active && preferences.SnowOn(v.Screen.Id) &&
+			var demo = eventItem = new ToolStripMenuItem();
+			Func<Snowplow, bool> available = v => (preferences.Warm ? world.Warm.Available(v.Screen) : preferences.Autumn ? preferences.LeafPiles && world.Autumn.CanStart(v.Screen) : !v.Active) && preferences.SnowOn(v.Screen.Id) &&
 				!world.FullScreenCovers.Exists(r => r.Contains(v.Screen.SnowArea));
 			snow.DropDownOpening += delegate { demo.Enabled = !paused && !Suspended && world.Plows.Exists(available.Invoke); };
 			demo.Click += delegate {
 				Point at = Cursor.Position;
 				at.Offset(-desktop.Left,-desktop.Top);
 				var vehicle = world.Plows.Find(v => v.Screen.Bounds.Contains(at) && available(v)) ?? world.Plows.Find(available.Invoke);
-				if (!paused && !Suspended && vehicle != null) { vehicle.Demonstrate(); Render(); }
+				if (!paused && !Suspended && vehicle != null) { if(preferences.Warm)world.Warm.Start(vehicle.Screen); else if(preferences.Autumn)world.Autumn.Demonstrate(vehicle.Screen); else vehicle.Demonstrate(); Render(); }
 			};
 			snow.DropDownItems.Add(demo);
             var santa=new ToolStripMenuItem("Показать событие: Санта с подарками");
             snow.DropDownItems.Add(santa);
             snow.DropDownOpening+=delegate {
-                santa.Enabled=!paused && !Suspended && !world.Santa.Busy &&
+                santa.Visible=preferences.Season==0;
+                santa.Enabled=santa.Visible && !paused && !Suspended && !world.Santa.Busy &&
                     world.Screens.Exists(s=>world.Santa.Available(world,s));
             };
             santa.Click+=delegate {
                 Point at=Cursor.Position;
                 at.Offset(-desktop.Left,-desktop.Top);
-                if(paused || Suspended)return;
+                if(preferences.Season!=0 || paused || Suspended)return;
                 var target=world.Screens.Find(s=>s.Bounds.Contains(at) && world.Santa.Available(world,s))
                     ?? world.Screens.Find(s=>world.Santa.Available(world,s));
                 world.Santa.Start(target);
                 Render();
             };
-			snow.DropDownItems.Add("Очистить снег и снеговиков", null, delegate
+			snow.DropDownItems.Add("Сбросить сцену", null, delegate
 			{
 				world.Clear();
 				Render();
@@ -290,27 +309,23 @@ namespace WinterDesktop
 			contextMenuStrip.Items.Add(new ToolStripSeparator());
 			var help = new ToolStripMenuItem("Справка и обновления");
 			contextMenuStrip.Items.Add(help);
-			help.DropDownItems.Add("Проверить экраны…", null, delegate
-			{
-				ShowScreenStatus();
-			});
 			help.DropDownItems.Add("Проверить обновления…", null, delegate
 			{
 				UpdateCheck.OpenLatest(this);
 			});
-			help.DropDownItems.Add("Что нового?", null, delegate
+			help.DropDownItems.Add("Примечания к стабильным выпускам", null, delegate
 			{
-				string url = "https://github.com/kohb-git/Snowflake-on-Desktop/releases/tag/v" + typeof(SnowWindow).Assembly.GetName().Version.ToString(3);
+				string url = "https://github.com/kohb-git/Snowflake-on-Desktop/releases";
 				try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
 				catch (Win32Exception) { MessageBox.Show(url, "snowlit"); }
 			});
 			help.DropDownItems.Add("Краткая справка", null, delegate
 			{
-				MessageBox.Show("Запуск: достаточно одного EXE. Установка и интернет не нужны.\n\nПравый щелчок по снежинке в трее — меню.\nДвойной щелчок — пауза; Ctrl+Shift+Q — выход, если сочетание свободно.\n\nВ настройках: снег, накопление, таяние, гирлянда и экономия ресурсов. Режим эффектов задаётся на вкладке «Экраны».\nНа развёрнутых окнах гирлянды нет. Активное полноэкранное окно скрывает эффект на своём мониторе.\n\nДля обновления завершите старую версию через трей. Если включён автозапуск, нажмите «Применить» в настройках новой версии.\nНастройки сохраняются в %LOCALAPPDATA%\\QuietSnow. Перед удалением отключите автозапуск.", "snowlit · Справка", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+				MessageBox.Show("Запуск: достаточно одного EXE. Установка и интернет не нужны.\n\nПравый щелчок по значку Snowlit в трее — меню.\nДвойной щелчок — пауза; Ctrl+Shift+Q — выход, если сочетание свободно.\n\nВ разделе «Сезоны» выберите зиму, весну, лето или осень и нажмите «Применить». Событие можно запустить из меню текущего сезона в трее. Эффекты на отдельных мониторах настраиваются в разделе «Экраны». Активное полноэкранное окно скрывает эффект на своём мониторе.\n\nДля обновления завершите старую версию через трей. Если включён автозапуск, нажмите «Применить» в настройках новой версии.\nНастройки сохраняются в %LOCALAPPDATA%\\QuietSnow. Перед удалением отключите автозапуск.", "snowlit · Справка", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			});
 			help.DropDownItems.Add("О приложении", null, delegate
 			{
-				MessageBox.Show("snowlit 1.4.3\nСнег и снеговики на рабочем столе.\n\nДвойной щелчок по значку — пауза.\nCtrl+Shift+Q — выход.\nНастройки сохраняются автоматически.\nРаботает без интернета и установки.", "snowlit", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+				MessageBox.Show("Snowlit 2.0 · бета\nЧетыре сезона на рабочем столе.\n\nДвойной щелчок по значку — пауза.\nCtrl+Shift+Q — выход.\nНастройки сохраняются кнопкой «Применить».\nРаботает без интернета и установки.", "snowlit", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			});
 			exitItem = new ToolStripMenuItem("Выход · Ctrl+Shift+Q", null, delegate
 			{
@@ -319,8 +334,9 @@ namespace WinterDesktop
 			contextMenuStrip.Items.Add(exitItem);
 			appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 			tray.Icon = appIcon;
-			tray.Text = "snowlit · снег идёт";
-			tray.ContextMenuStrip = contextMenuStrip;
+			
+			contextMenuStrip.Opening+=delegate {UpdateTrayLabels();};
+            tray.ContextMenuStrip = contextMenuStrip;
 			tray.DoubleClick += delegate
 			{
 				TogglePause();
@@ -353,7 +369,7 @@ namespace WinterDesktop
 		{
 			if (!paused) TogglePause();
 			pauseUntil=DateTime.UtcNow.AddMinutes(minutes);
-			pauseItem.Text="Продолжить сейчас (пауза до " + pauseUntil.Value.ToLocalTime().ToShortTimeString() + ")";
+			UpdateTrayLabels();
 			Render();
 		}
 		private void TogglePause()
@@ -364,9 +380,7 @@ namespace WinterDesktop
 			world.MotionEffectsEnabled = !paused && !Suspended;
 			world.Release();
 			base.Capture = false;
-			pauseItem.Text = (paused ? "Продолжить снег" : "Приостановить снег");
-			pauseItem.Checked = paused;
-			tray.Text = (paused ? "snowlit · пауза" : "snowlit · снег идёт");
+			UpdateTrayLabels();
 			UpdateMouseAccess();
 		}
 
@@ -433,14 +447,14 @@ namespace WinterDesktop
 			}, null, 0, 16);
 		}
 
-		private void SetupScreens()
+		private bool SetupScreens(bool force=false)
 		{
 			var list = MonitorLayout.Read();
-			if (list.Count == 0) return;
+			if (list.Count == 0) return false;
 			Rectangle virtualScreen = MonitorLayout.Normalize(list);
 			string text = virtualScreen.ToString();
-			foreach (var screen in list) text += "|" + screen.Id + screen.Bounds + screen.Work;
-			if (!(text == screenLayout) || canvas == null)
+			foreach (var screen in list) text += "|" + screen.Id + screen.Bounds + screen.Work + "/" + screen.Dpi;
+			if (force || text != screenLayout || canvas == null)
 			{
 				LayerCanvas layerCanvas = new LayerCanvas(virtualScreen.Width, virtualScreen.Height);
 				desktop = virtualScreen;
@@ -462,6 +476,7 @@ namespace WinterDesktop
 				screenLayout = text;
 				world.SetScreens(list);
 			}
+            return true;
 		}
 
 		protected override void WndProc(ref Message m)
@@ -542,7 +557,7 @@ namespace WinterDesktop
 			}
 			world.Pointer = position;
 			world.PointerPresent = !paused && !Suspended && preferences.Interactive && world.InSnowArea(position);
-			bool flag = paused || Suspended || !preferences.Interactive || (!base.Capture && (!world.Screens.Exists(s=>s.SnowArea.Contains(position) && preferences.SnowOn(s.Id)) || !world.HitTest(position)));
+			bool flag = preferences.Season!=0 || paused || Suspended || !preferences.Interactive || (!base.Capture && (!world.Screens.Exists(s=>s.SnowArea.Contains(position) && preferences.SnowOn(s.Id)) || !world.HitTest(position)));
 			if (flag != mousePassThrough)
 			{
 				
@@ -634,7 +649,7 @@ namespace WinterDesktop
 
 		private void Press(object sender, MouseEventArgs e)
 		{
-			if (!paused && !Suspended && preferences.Interactive && e.Button == MouseButtons.Left && world.HitTest(e.Location))
+			if (preferences.Season==0 && !paused && !Suspended && preferences.Interactive && e.Button == MouseButtons.Left && world.HitTest(e.Location))
 			{
 				world.Pick(e.Location);
 				previous = e.Location;

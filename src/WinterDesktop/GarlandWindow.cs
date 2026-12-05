@@ -30,7 +30,7 @@ namespace WinterDesktop
         }
         internal Surface PrepareFor(SnowWindow form, byte opacity, IntPtr h) {
             Rectangle desktop = form.desktop;
-            if ((form.world.GarlandEnabled || form.world.Display.Modes.Count > 0) && form.frameInsets.ContainsKey(h) && !Native.HasWindowCapture(h)) {
+            if (form.world.Display.Season==0 && (form.world.GarlandEnabled || form.world.Display.Modes.Count > 0) && form.frameInsets.ContainsKey(h) && !Native.HasWindowCapture(h)) {
                 var id = h.ToInt64().ToString();
                 var s = form.world.Surfaces.Find(item => !item.Ground && item.Id == id);
                 if (s != null && Native.GetWindowRect(h,out var raw)) {

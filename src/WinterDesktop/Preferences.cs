@@ -14,13 +14,21 @@ namespace WinterDesktop
 		internal bool SnowOn(string id) { int m=Mode(id); return m != 3 && m != 4; }
 		internal bool LightsOn(string id) { int m=Mode(id); return m == 0 ? Garland : m == 1 || m == 3; }
 
+		internal int Season, PetalDensity=100, FireflyDensity=100;
+        internal bool Autumn { get {return Season==3;} set {Season=value?3:0;} }
+        internal bool Warm { get { return Season==1 || Season==2; } }
+        internal int LeafIntensity=100;
+        internal bool LeafPiles=true;
+        internal bool DarkLauncher;
+        internal bool CompactRail;
 		internal bool Interactive = true;
 
 		internal bool Garland = true;
 
 		internal int Intensity = -1;
 
-		internal int Opacity = 100;
+		internal int WindPosition=50;
+        internal int Opacity = 100;
 
 		internal int Performance;
 
@@ -31,6 +39,7 @@ namespace WinterDesktop
 		internal int Brightness = 100;
 
 		internal int Twinkle = 100;
+        internal int LastTwinkle = 100;
 
 		internal int Sway = 100;
 
@@ -152,9 +161,14 @@ namespace WinterDesktop
 			{
 				switch (array[0])
 				{
-				case "cordOffset": CordOffset = Math.Max(0, Math.Min(16,result)); break;
+				case "leafIntensity": LeafIntensity=Math.Max(0,Math.Min(200,result)); break;
+                case "cordOffset": CordOffset = Math.Max(0, Math.Min(16,result)); break;
 				case "sagPercent": SagPercent = Math.Max(0, Math.Min(100,result)); break;
-				case "intensity":
+				case "season": if(result>=0 && result<=3)Season=result; break;
+                case "petals": PetalDensity=Math.Max(0,Math.Min(200,result)); break;
+                case "fireflies": FireflyDensity=Math.Max(0,Math.Min(200,result)); break;
+                case "windPosition": WindPosition=Math.Max(0,Math.Min(100,result)); break;
+                case "intensity":
 					if (result >= 0 && result <= 200)
 					{
 						Intensity = result;
@@ -190,7 +204,8 @@ namespace WinterDesktop
 						Brightness = result;
 					}
 					break;
-				case "twinkle":
+				case "lastTwinkle": LastTwinkle=Math.Max(1,Math.Min(200,result)); break;
+                case "twinkle":
 					if (result >= 0 && result <= 200)
 					{
 						Twinkle = result;
@@ -209,6 +224,10 @@ namespace WinterDesktop
 			{
 				switch (array[0])
 				{
+				case "compactRail": CompactRail=result2; break;
+                case "darkLauncher": DarkLauncher=result2; break;
+                case "leafPiles": LeafPiles=result2; break;
+                case "autumn": if(result2)Season=3; break;
 				case "ground":
 					Ground = result2;
 					break;
@@ -232,7 +251,7 @@ namespace WinterDesktop
 		{
 			var extra = new System.Text.StringBuilder();
 			foreach (var pair in Modes) extra.Append("\nscreen.").Append(pair.Key).Append("=").Append(pair.Value);
-			return extra.ToString() + "\ncordOffset=" + CordOffset + "\nsagPercent=" + SagPercent + "\nintensity=" + Intensity + "\nopacity=" + Opacity + "\nperformance=" + Performance + "\ntheme=" + Theme + "\nlampSize=" + LampSize + "\nbrightness=" + Brightness + "\ntwinkle=" + Twinkle + "\nsway=" + Sway + "\nground=" + Ground + "\nwindows=" + Windows + "\nmelt=" + Melt + "\nsettle=" + Settle + "\nautoEconomy=" + AutoEconomy;
+			return extra.ToString() + "\nwindPosition="+WindPosition + "\ncompactRail="+CompactRail + "\nleafIntensity="+LeafIntensity+"\nleafPiles="+LeafPiles + "\ndarkLauncher=" + DarkLauncher + "\nseason="+Season+"\npetals="+PetalDensity+"\nfireflies="+FireflyDensity + "\ncordOffset=" + CordOffset + "\nsagPercent=" + SagPercent + "\nintensity=" + Intensity + "\nopacity=" + Opacity + "\nperformance=" + Performance + "\ntheme=" + Theme + "\nlampSize=" + LampSize + "\nbrightness=" + Brightness + "\nlastTwinkle=" + LastTwinkle + "\ntwinkle=" + Twinkle + "\nsway=" + Sway + "\nground=" + Ground + "\nwindows=" + Windows + "\nmelt=" + Melt + "\nsettle=" + Settle + "\nautoEconomy=" + AutoEconomy;
 		}
 	}
 }
