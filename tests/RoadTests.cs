@@ -9,6 +9,16 @@ namespace WinterDesktop {
  [STAThread] static int Main(){
  var w=new World(42); var bounds=new Rectangle(0,0,1920,1080);
  w.SetScreens(new List<ScreenArea>{new ScreenArea("one",bounds,bounds)});
+ foreach(int season in new[]{1,2,0,2}){
+     w.Display.Season=season;
+     w.Warm.SetSeason(season);
+     if(!w.Warm.Available(w.Screens[0]))throw new Exception("Stale seasonal event");
+     if(!w.Display.Warm)continue;
+     w.Warm.Start(w.Screens[0]);
+     w.Step(1f/120);
+     if(w.Warm.Available(w.Screens[0]))throw new Exception("First tick lost seasonal event");
+ }
+ w.Display.Season=0;
  var infos=new List<WindowInfo>();
  for(int i=0;i<18;i++)infos.Add(new WindowInfo(i.ToString(),new Rectangle((i*101)%1500,90+i*37,400,220),true,false));
  w.SetWindows(infos); w.SetIntensity(180);

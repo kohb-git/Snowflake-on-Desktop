@@ -52,7 +52,7 @@ namespace WinterDesktop
             railPanel.Controls.Add(sidebar);
             themeButton.Dock=DockStyle.None;
             themeButton.IconOnly=true;
-            Disposed+=delegate { hints.Dispose(); };
+            Disposed+=delegate { hints.Dispose(); if(backdrop!=null)backdrop.Dispose(); };
             var brand=new Panel {Dock=DockStyle.Top, Height=76};
             var wordmark=new Label {Text="Snowlit",AutoSize=true,Font=new Font("Segoe UI",14,FontStyle.Bold),Location=new Point(10,46)};
             brand.Controls.Add(wordmark);
@@ -421,10 +421,9 @@ namespace WinterDesktop
             float offset=2*position-1;
             return new PointF(8+position*(size.Width-16),10+size.Height*0.21f*offset*offset);
         }
-        private static void DrawSeason(Graphics g, Size size, int season, double t,float source,float[] origins,int[] cycles,Preferences settings)
-        {
-            g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            if(size.Width<=0 || size.Height<=0)return;
+        private Bitmap backdrop;
+        private int backdropSeason=-1;
+        private static void DrawLandscape(Graphics g,Size size,int season){
             Color[] sky={Color.FromArgb(51,89,112),Color.FromArgb(100,96,123),Color.FromArgb(39,77,90),Color.FromArgb(122,78,68)};
             Color[] horizon={Color.FromArgb(162,196,202),Color.FromArgb(231,187,181),Color.FromArgb(180,186,124),Color.FromArgb(231,172,115)};
             using(var wash=new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(Point.Empty,size),sky[season],horizon[season],90f))
@@ -444,6 +443,21 @@ namespace WinterDesktop
             var arc=new PointF[49];
             for(int j=0;j<arc.Length;j++)arc[j]=WindPoint(size,j/48f);
             using(var guide=new Pen(Color.FromArgb(150,Color.White),1.3f))g.DrawLines(guide,arc);
+        }
+        private void DrawSeason(Graphics g, Size size, int season, double t,float source,float[] origins,int[] cycles,Preferences settings)
+        {
+            g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            if(size.Width<=0 || size.Height<=0)return;
+            if(backdrop==null || backdrop.Size!=size || backdropSeason!=season){
+                if(backdrop!=null)backdrop.Dispose();
+                backdrop=new Bitmap(size.Width,size.Height);
+                using(var background=Graphics.FromImage(backdrop)){
+                    background.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    DrawLandscape(background,size,season);
+                }
+                backdropSeason=season;
+            }
+            g.DrawImageUnscaled(backdrop,0,0);
             PointF marker=WindPoint(size,source);
             var arrow=g.Save();
             g.TranslateTransform(marker.X,marker.Y);

@@ -51,6 +51,11 @@ namespace WinterDesktop
         }
         private readonly Dictionary<ScreenArea,Flight> screens=new Dictionary<ScreenArea,Flight>();
         private int season;
+        internal void SetSeason(int next){
+            if(next==season)return;
+            Clear();
+            season=next;
+        }
         internal void Clear(){screens.Clear();}
         private Flight Get(ScreenArea s){
             Flight f;
@@ -60,7 +65,7 @@ namespace WinterDesktop
         internal bool Available(ScreenArea s){return Get(s).Remaining<=0;}
         internal void Start(ScreenArea s){Get(s).Remaining=9;}
         internal void Step(World w,float dt){
-            if(season!=w.Display.Season){Clear();season=w.Display.Season;}
+            SetSeason(w.Display.Season);
             foreach(var s in w.Screens){
                 if(!w.Display.SnowOn(s.Id) || w.FullScreenCovers.Exists(r=>r.Contains(s.SnowArea)))continue;
                 var f=Get(s);float previous=f.Clock; f.Clock+=dt;

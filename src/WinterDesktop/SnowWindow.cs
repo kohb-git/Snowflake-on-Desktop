@@ -163,6 +163,7 @@ namespace WinterDesktop
 		{
 			UpdateTrayLabels();
             world.Display = preferences;
+            world.Warm.SetSeason(preferences.Season);
 			world.GarlandEnabled = preferences.Garland;
 			world.SetIntensity(preferences.Intensity);
 			world.SetAccumulation(preferences.Ground, preferences.Windows);
