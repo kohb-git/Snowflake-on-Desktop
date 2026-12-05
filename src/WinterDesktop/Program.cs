@@ -35,7 +35,10 @@ namespace WinterDesktop
 					}
 					Application.EnableVisualStyles();
 					Application.SetCompatibleTextRenderingDefault(defaultValue: false);
-					Application.Run(new SnowWindow());
+					var desktop=new SnowWindow();
+                    if(Array.IndexOf(args,"--background")<0)
+                        desktop.Shown += delegate { desktop.BeginInvoke((Action)desktop.OpenOptions); };
+                    Application.Run(desktop);
 				}
 				catch (Exception ex2)
 				{

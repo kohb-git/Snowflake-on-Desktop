@@ -43,6 +43,8 @@ namespace WinterDesktop
 				}
 				g.SetClip(region, CombineMode.Replace);
 			}
+			if(world.Display.Warm){world.Warm.Draw(g,world);return;}
+            if(world.Display.Autumn){world.Autumn.Draw(g,world);return;}
 			var allEffects = g.Save();
 			ClipEffects(g, world, false);
 			DrawFlakes(g, world);

@@ -68,6 +68,8 @@ namespace WinterDesktop
 		internal float SwayStrength = 1f;
 
 		internal bool GarlandEnabled;
+		internal readonly WarmSeasons Warm=new WarmSeasons();
+        internal readonly AutumnScene Autumn = new AutumnScene();
 		internal Preferences Display = new Preferences();
 
 		internal bool MotionEffectsEnabled = true;
@@ -588,6 +590,8 @@ namespace WinterDesktop
 		internal void Step(float dt)
 		{
 			time += dt;
+			if(Display.Warm){Warm.Step(this,dt);return;}
+            if(Display.Autumn){ Autumn.Step(this,dt); return; }
 			foreach (Surface surface3 in Surfaces)
 			{
 				if (!surface3.Ground)
@@ -608,7 +612,7 @@ namespace WinterDesktop
 		}
 		private void StepFlakes(float dt)
 		{
-			double wind = Math.Sin(time * 0.22) * 14.0;
+			double wind = (50-Display.WindPosition)*1.7 + Math.Sin(time * 0.22) * 14.0;
 			for (int i = 0; i < Flakes.Count; i++)
 			{
 				Flake flake = Flakes[i];
@@ -953,6 +957,7 @@ namespace WinterDesktop
 
 		internal void Clear()
 		{
+            Autumn.Clear(); Warm.Clear();
 			foreach (Surface surface in Surfaces)
 			{
 				Array.Clear(surface.Snow, 0, surface.Snow.Length);
