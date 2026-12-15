@@ -1,0 +1,131 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace WinterDesktop
+{
+	// Modern pill-shaped switch (Windows 11 / Fluent style) used instead of
+	// classic checkboxes in the launcher. Self-sizing, animated knob, theme-aware.
+	internal sealed class SwitchToggle : CheckBox
+	{
+		private readonly Timer anim = new Timer { Interval = 8 };
+		private double pos;
+		private double animFrom;
+		private int animStartMs;
+
+		internal Color Accent = Color.FromArgb(44, 105, 95);
+		internal Color RailColor = Color.FromArgb(134, 155, 142);
+
+		internal SwitchToggle()
+		{
+			SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer |
+				ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
+			Cursor = Cursors.Hand;
+			pos = Checked ? 1.0 : 0.0;
+			anim.Tick += delegate { Step(); };
+			Recalc();
+		}
+
+		private static double Ease(double p)
+		{
+			if (p < 0) p = 0; if (p > 1) p = 1;
+			return 1 - Math.Pow(1 - p, 3);
+		}
+
+		private static Color Blend(Color a, Color b, double t)
+		{
+			t = Ease(t);
+			return Color.FromArgb(
+				(int)(a.R + (b.R - a.R) * t),
+				(int)(a.G + (b.G - a.G) * t),
+				(int)(a.B + (b.B - a.B) * t));
+		}
+
+		protected override void OnCheckedChanged(EventArgs e)
+		{
+			base.OnCheckedChanged(e);
+			if (!IsHandleCreated || !Visible) { pos = Checked ? 1.0 : 0.0; return; }
+			animFrom = pos;
+			animStartMs = Environment.TickCount;
+			anim.Start();
+		}
+
+		private void Step()
+		{
+			double t = (Environment.TickCount - animStartMs) / 160.0;
+			pos = animFrom + ((Checked ? 1.0 : 0.0) - animFrom) * Ease(t);
+			Invalidate();
+			if (t >= 1) { pos = Checked ? 1.0 : 0.0; anim.Stop(); Invalidate(); }
+		}
+
+		private void Recalc()
+		{
+			float u = Font == null || Font.Height <= 0 ? 1f : Font.Height / 19f;
+			int trackW = (int)(38 * u);
+			int textWidth = string.IsNullOrEmpty(Text) ? 0 : TextRenderer.MeasureText(Text, Font).Width;
+			Size = new Size(trackW + (int)(8 * u) + textWidth + 4, Math.Max(Font.Height + (int)(6 * u), (int)(26 * u)));
+		}
+
+		protected override void OnTextChanged(EventArgs e)
+		{
+			base.OnTextChanged(e);
+			Recalc();
+		}
+
+		protected override void OnFontChanged(EventArgs e)
+		{
+			base.OnFontChanged(e);
+			Recalc();
+		}
+
+		protected override void OnParentChanged(EventArgs e)
+		{
+			base.OnParentChanged(e);
+			if (Parent != null) Recalc();
+		}
+
+		protected override void OnPaint(PaintEventArgs e)
+		{
+			Graphics g = e.Graphics;
+			g.SmoothingMode = SmoothingMode.AntiAlias;
+			float u = Font == null || Font.Height <= 0 ? 1f : Font.Height / 19f;
+			int trackW = (int)(38 * u);
+			int trackH = (int)(20 * u);
+			int y = Math.Max(0, (ClientSize.Height - trackH) / 2);
+			double p = pos < 0 ? 0 : (pos > 1 ? 1 : pos);
+
+			using (var path = new GraphicsPath())
+			{
+				path.AddArc(0, y, trackH, trackH, 90, 180);
+				path.AddLine(trackH / 2f, y, trackW - trackH / 2f, y);
+				path.AddArc(trackW - trackH, y, trackH, trackH, -90, 180);
+				path.AddLine(trackW, y + trackH, trackW - trackH / 2f, y + trackH);
+				path.AddLine(trackH / 2f, y + trackH, trackH / 2f, y);
+				path.CloseFigure();
+				using (var brush = new SolidBrush(Blend(RailColor, Accent, p)))
+					g.FillPath(brush, path);
+			}
+
+			int knob = (int)(14 * u);
+			int pad = Math.Max(2, (trackH - knob) / 2);
+			int x = pad + (int)((trackW - knob - 2 * pad) * p);
+			int ky = y + (trackH - knob) / 2;
+			using (var shadow = new SolidBrush(Color.FromArgb(40, 0, 0, 0)))
+				g.FillEllipse(shadow, x, ky + (int)(1.5 * u), knob, knob);
+			using (var brush = new SolidBrush(Color.FromArgb(252, 253, 252)))
+				g.FillEllipse(brush, x, ky, knob, knob);
+			using (var pen = new Pen(Blend(RailColor, Accent, p * 0.6), 1f))
+				g.DrawEllipse(pen, x, ky, knob - 1, knob - 1);
+
+			if (!string.IsNullOrEmpty(Text))
+				TextRenderer.DrawText(g, Text, Font,
+					new Rectangle(trackW + (int)(8 * u), 0, Math.Max(1, ClientSize.Width - trackW - (int)(8 * u)), ClientSize.Height),
+					ForeColor,
+					TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+
+			if (Focused && ShowFocusCues)
+				ControlPaint.DrawFocusRectangle(e.Graphics, new Rectangle(0, 0, ClientSize.Width - 1, ClientSize.Height - 1));
+		}
+	}
+}

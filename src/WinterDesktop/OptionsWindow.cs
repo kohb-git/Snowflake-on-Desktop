@@ -24,7 +24,7 @@ namespace WinterDesktop
 
 		private readonly Func<Preferences, bool, bool> commit;
 
-		private readonly CheckBox startup = new CheckBox();
+		private readonly SwitchToggle startup = new SwitchToggle();
 
 		internal OptionsWindow(Preferences current, Func<Preferences, bool, bool> save, Action report=null, Func<bool> calibrate=null)
 		{
@@ -165,7 +165,7 @@ namespace WinterDesktop
             seasons.Controls.Add(scene); seasons.Controls.SetChildIndex(scene,1);
             header.Width=scene.Width;
             scene.SizeChanged+=delegate {header.Width=scene.Width;};
-            var autoBox=new CheckBox{ Text="Следовать за календарём", AutoSize=true, Checked=draft.SeasonAuto };
+            var autoBox=new SwitchToggle{ Text="Следовать за календарём", Checked=draft.SeasonAuto };
             hints.SetToolTip(autoBox,"Определять сезон автоматически по текущей дате");
             previewChoice.Enabled=!draft.SeasonAuto;
             autoBox.CheckedChanged+=delegate{
@@ -540,7 +540,7 @@ namespace WinterDesktop
             };
             scrollRail.SetBounds(host.ClientSize.Width-scrollRail.Width,0,scrollRail.Width,host.ClientSize.Height);
             scrollRail.BringToFront();
-            panel.Controls.Add(new Label { Text=name, AutoSize=true, Font=new Font(Font.FontFamily,17,FontStyle.Bold), Margin=new Padding(0,0,0,12) });
+            panel.Controls.Add(new Label { Text=name, AutoSize=true, Tag="pagetitle", ForeColor=accentHint(), Font=new Font(Font.FontFamily,17,FontStyle.Bold), Margin=new Padding(0,4,0,16) });
             var button=new RoundedButton { Text=name, Tag=panel, Width=134, Height=40,
                 TextAlign=ContentAlignment.MiddleLeft, Padding=new Padding(8,0,0,0), Margin=new Padding(0,1,0,1) };
                         switch(name){
@@ -556,6 +556,15 @@ namespace WinterDesktop
             button.Click+=delegate { SelectPage(button); };
             sidebar.Controls.Add(button);
             return panel;
+        }
+
+        // Season-aware accent used by page titles and ApplyColors.
+        private Color accentHint()
+        {
+            bool dark=draft.DarkLauncher;
+            return draft.Autumn
+                ? (dark?Color.FromArgb(237,177,132):Color.FromArgb(142,74,44))
+                : (dark?Color.FromArgb(144,204,192):Color.FromArgb(44,105,95));
         }
 
         private void SelectPage(Button button)
@@ -579,11 +588,10 @@ namespace WinterDesktop
             Color background=dark?Color.FromArgb(30,39,42):Color.FromArgb(186,203,190);
             Color rail=dark?Color.FromArgb(23,31,34):Color.FromArgb(145,168,155);
             Color ink=dark?Color.FromArgb(233,239,234):Color.FromArgb(29,44,37);
-            Color accent=draft.Autumn
-                ? (dark?Color.FromArgb(237,177,132):Color.FromArgb(142,74,44))
-                : (dark?Color.FromArgb(144,204,192):Color.FromArgb(44,105,95));
+            Color accent=accentHint();
             control.BackColor=active?accent:nav?rail:background;
             control.ForeColor=active?(dark?Color.FromArgb(32,43,42):Color.White):ink;
+            var title=control as Label; if(title!=null && Equals(title.Tag,"pagetitle"))title.ForeColor=accent;
             var button=control as RoundedButton;
             if(button!=null){
                 if(!active && button.Parent!=sidebar)
@@ -604,6 +612,12 @@ namespace WinterDesktop
                 slider.Accent=accent;
                 slider.Rail=dark?Color.FromArgb(84,102,100):Color.FromArgb(134,155,142);
                 slider.Invalidate();
+            }
+            var toggle=control as SwitchToggle;
+            if(toggle!=null){
+                toggle.Accent=accent;
+                toggle.RailColor=dark?Color.FromArgb(84,102,100):Color.FromArgb(134,155,142);
+                toggle.Invalidate();
             }
             var choice=control as LauncherChoice;
             if(choice!=null){
@@ -629,11 +643,10 @@ namespace WinterDesktop
 
 		private static void Toggle(FlowLayoutPanel p, string text, bool value, Action<bool> set)
 		{
-			CheckBox c = new CheckBox
+			CheckBox c = new SwitchToggle
 			{
 				Text = text,
 				Checked = value,
-				AutoSize = true,
 				Margin = new Padding(0, 6, 0, 6)
 			};
 			c.CheckedChanged += delegate
