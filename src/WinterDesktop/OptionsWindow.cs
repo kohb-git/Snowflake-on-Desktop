@@ -165,6 +165,15 @@ namespace WinterDesktop
             seasons.Controls.Add(scene); seasons.Controls.SetChildIndex(scene,1);
             header.Width=scene.Width;
             scene.SizeChanged+=delegate {header.Width=scene.Width;};
+            var autoBox=new CheckBox{ Text="Следовать за календарём", AutoSize=true, Checked=draft.SeasonAuto };
+            hints.SetToolTip(autoBox,"Определять сезон автоматически по текущей дате");
+            previewChoice.Enabled=!draft.SeasonAuto;
+            autoBox.CheckedChanged+=delegate{
+                draft.SeasonAuto=autoBox.Checked;
+                previewChoice.Enabled=!autoBox.Checked;
+                if(autoBox.Checked)previewChoice.SelectedIndex=Preferences.FromDate(DateTime.Now);
+            };
+            seasons.Controls.Add(autoBox);seasons.Controls.SetChildIndex(autoBox,2);
             float source=draft.WindPosition/100f;
             var origins=new float[76];
             var cycles=new int[76];

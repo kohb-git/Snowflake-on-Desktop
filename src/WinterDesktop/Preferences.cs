@@ -15,6 +15,19 @@ namespace WinterDesktop
 		internal bool LightsOn(string id) { int m=Mode(id); return m == 0 ? Garland : m == 1 || m == 3; }
 
 		internal int Season, PetalDensity=100, FireflyDensity=100;
+        internal bool SeasonAuto;
+
+        /// <summary>Maps a calendar date to the meteorological season index (0 winter … 3 autumn), northern hemisphere.</summary>
+        internal static int FromDate(DateTime date)
+        {
+            switch (date.Month)
+            {
+                case 12: case 1: case 2: return 0;
+                case 3: case 4: case 5: return 1;
+                case 6: case 7: case 8: return 2;
+                default: return 3;
+            }
+        }
         internal bool Autumn { get {return Season==3;} set {Season=value?3:0;} }
         internal bool Warm { get { return Season==1 || Season==2; } }
         internal int LeafIntensity=100;
@@ -228,6 +241,7 @@ namespace WinterDesktop
                 case "darkLauncher": DarkLauncher=result2; break;
                 case "leafPiles": LeafPiles=result2; break;
                 case "autumn": if(result2)Season=3; break;
+                case "seasonAuto": SeasonAuto=result2; break;
 				case "ground":
 					Ground = result2;
 					break;
@@ -251,7 +265,7 @@ namespace WinterDesktop
 		{
 			var extra = new System.Text.StringBuilder();
 			foreach (var pair in Modes) extra.Append("\nscreen.").Append(pair.Key).Append("=").Append(pair.Value);
-			return extra.ToString() + "\nwindPosition="+WindPosition + "\ncompactRail="+CompactRail + "\nleafIntensity="+LeafIntensity+"\nleafPiles="+LeafPiles + "\ndarkLauncher=" + DarkLauncher + "\nseason="+Season+"\npetals="+PetalDensity+"\nfireflies="+FireflyDensity + "\ncordOffset=" + CordOffset + "\nsagPercent=" + SagPercent + "\nintensity=" + Intensity + "\nopacity=" + Opacity + "\nperformance=" + Performance + "\ntheme=" + Theme + "\nlampSize=" + LampSize + "\nbrightness=" + Brightness + "\nlastTwinkle=" + LastTwinkle + "\ntwinkle=" + Twinkle + "\nsway=" + Sway + "\nground=" + Ground + "\nwindows=" + Windows + "\nmelt=" + Melt + "\nsettle=" + Settle + "\nautoEconomy=" + AutoEconomy;
+			return extra.ToString() + "\nwindPosition="+WindPosition + "\ncompactRail="+CompactRail + "\nleafIntensity="+LeafIntensity+"\nleafPiles="+LeafPiles + "\ndarkLauncher=" + DarkLauncher + "\nseason="+Season+"\npetals="+PetalDensity+"\nfireflies="+FireflyDensity + "\ncordOffset=" + CordOffset + "\nsagPercent=" + SagPercent + "\nintensity=" + Intensity + "\nopacity=" + Opacity + "\nperformance=" + Performance + "\ntheme=" + Theme + "\nlampSize=" + LampSize + "\nbrightness=" + Brightness + "\nlastTwinkle=" + LastTwinkle + "\ntwinkle=" + Twinkle + "\nsway=" + Sway + "\nground=" + Ground + "\nwindows=" + Windows + "\nmelt=" + Melt + "\nsettle=" + Settle + "\nautoEconomy=" + AutoEconomy + "\nseasonAuto=" + SeasonAuto;
 		}
 	}
 }

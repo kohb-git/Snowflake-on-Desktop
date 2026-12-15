@@ -149,8 +149,20 @@ namespace WinterDesktop
 		private static readonly string[] SeasonNames={"Зима","Весна","Лето","Осень"};
         private static readonly string[] EventNames={"Машина в снегу","Вихрь лепестков","Танец светлячков","Уборка листьев"};
         private ToolStripMenuItem seasonMenu, eventItem;
+        private DateTime calendarDay = DateTime.MinValue;
+
+        private void ResolveCalendarSeason(){
+            if (closing) return;
+            calendarDay = DateTime.Today;
+            int season = Preferences.FromDate(calendarDay);
+            if (season == preferences.Season) return;
+            preferences.Season = season;
+            ApplyPreferences();
+            Render();
+        }
+
         private void UpdateTrayLabels(){
-            string season=SeasonNames[preferences.Season];
+            string season=SeasonNames[preferences.Season]+(preferences.SeasonAuto?" · авто":"");
             seasonMenu.Text=season;
             eventItem.Text="Показать событие · "+EventNames[preferences.Season];
             pauseItem.Text=pauseUntil.HasValue ? "Продолжить сейчас (пауза до "+pauseUntil.Value.ToLocalTime().ToShortTimeString()+")"
@@ -203,7 +215,7 @@ namespace WinterDesktop
 				bool enabled=preferences.SnowOn(screen.Id);
                 int density=preferences.Autumn?preferences.LeafIntensity:preferences.Season==1?preferences.PetalDensity:
                     preferences.Season==2?preferences.FireflyDensity:preferences.Intensity;
-                report.AppendLine("Сезон: "+SeasonNames[preferences.Season]+". Интенсивность: "+(enabled?density+"%":"выключено"));
+                report.AppendLine("Сезон: "+SeasonNames[preferences.Season]+(preferences.SeasonAuto?" (авто)":"")+". Интенсивность: "+(enabled?density+"%":"выключено"));
                 if(preferences.Season==0)report.AppendLine("Гирлянда: "+(preferences.LightsOn(screen.Id)?"включена":"выключена"));
                 if(paused || Suspended || world.FullScreenCovers.Exists(r=>r.Contains(screen.SnowArea)))
                     report.AppendLine(paused?"Анимация приостановлена.":Suspended?"Сеанс заблокирован или компьютер спит.":
@@ -575,6 +587,7 @@ namespace WinterDesktop
 		private void Frame()
 		{
 			if (pauseUntil.HasValue && DateTime.UtcNow >= pauseUntil.Value) TogglePause();
+			if (preferences.SeasonAuto && DateTime.Today != calendarDay) BeginInvoke((Action)ResolveCalendarSeason);
 			double totalSeconds = clock.Elapsed.TotalSeconds;
 			double num = Math.Min(1.0 / 30.0, totalSeconds - last);
 			last = totalSeconds;
