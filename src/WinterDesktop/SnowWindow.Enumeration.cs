@@ -94,7 +94,7 @@ namespace WinterDesktop
 				StringBuilder stringBuilder = new StringBuilder(128);
 				Native.GetClassName(h, stringBuilder, 128);
 				string text = stringBuilder.ToString();
-				if (text == "Progman" || text == "WorkerW")
+				if (text == "Progman" || text == "WorkerW" || text == "SysShadow" || text == "MozillaDropShadowWindowClass")
 				{
 					return true;
 				}
@@ -157,6 +157,19 @@ namespace WinterDesktop
 				Rectangle value4;
 				bool flag2 = frameInsets.TryGetValue(h, out value4);
 				Rectangle rectangle3 = new Rectangle(rectangle2.Left - rectangle.Left, rectangle2.Top - rectangle.Top, rectangle.Right - rectangle2.Right, rectangle.Bottom - rectangle2.Bottom);
+				// Some shell flyouts include their transparent shadow in both Win32 and DWM bounds.
+				if (rectangle3 == Rectangle.Empty &&
+				    (text == "XamlExplorerHostIslandWindow" || text == "Microsoft.UI.Content.PopupWindowSiteBridge"))
+				{
+					var center = new Point(rectangle.Left + rectangle.Width / 2 - desktop.Left,
+					                       rectangle.Top + rectangle.Height / 2 - desktop.Top);
+					int dpi = 96;
+					foreach (var screen in world.Screens)
+						if (screen.Bounds.Contains(center) && screen.Dpi > 0) { dpi = screen.Dpi; break; }
+					int margin = (int)Math.Round(10 * dpi / 96.0);
+					if (rectangle.Width > 2 * margin && rectangle.Height > 2 * margin)
+						rectangle3 = new Rectangle(margin, margin, margin, margin);
+				}
 				if ((flag || !flag2) && ValidFrameInsets(rectangle3))
 				{
 					value4 = rectangle3;
