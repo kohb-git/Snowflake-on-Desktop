@@ -70,7 +70,24 @@ namespace WinterDesktop
 
 		internal double RenderMilliseconds;
 
+		/// <summary>Пауза по двойному щелчку в трее (для окна статистики).</summary>
+		internal bool IsPaused { get { return paused; } }
+
+		/// <summary>Полная приостановка, когда все экраны перекрыты окнами (для окна статистики).</summary>
+		internal bool IsSuspended { get { return Suspended; } }
+
 		private OptionsWindow options;
+
+		private StatsForm statsWindow;
+
+		// Авто-троттлинг: сглаживаем цену кадра и душим FPS, когда рендер стабильно тяжёлый.
+		private double renderEma = -1.0;
+		private int throttleLastFrames;
+		private double throttleLastMs;
+		private bool throttlePrimed;
+		private long emaHighSince;
+		private long emaLowSince;
+		private bool throttled;
 
 		private bool sessionLocked;
 
@@ -320,6 +337,9 @@ namespace WinterDesktop
 				Render();
 			});
 			contextMenuStrip.Items.Add(new ToolStripSeparator());
+			var statsItem = new ToolStripMenuItem("Статистика…", null, delegate { OpenStats(); });
+			statsItem.DropDownOpening += delegate { statsItem.Checked = statsWindow != null && !statsWindow.IsDisposed; };
+			contextMenuStrip.Items.Add(statsItem);
 			var help = new ToolStripMenuItem("Справка и обновления");
 			contextMenuStrip.Items.Add(help);
 			help.DropDownItems.Add("Проверить обновления…", null, delegate
@@ -584,6 +604,76 @@ namespace WinterDesktop
 			}
 		}
 
+		/// <summary>
+		/// Если рендер кадра стабильно дороже ~24 мс в течение 5 секунд — поднимает интервал кадров
+		/// до ~30+ мс, чтобы дать машине выдохнуть; при устойчивом облегчении (&lt;12 мс в течение 15 с) снимает ограничение.
+		/// </summary>
+		private int Throttle(int interval)
+		{
+			int frames = PresentedFrames;
+			double ms = RenderMilliseconds;
+			if (throttlePrimed)
+			{
+				int dFrames = frames - throttleLastFrames;
+				if (dFrames > 0)
+				{
+					double avg = (ms - throttleLastMs) / dFrames;
+					renderEma = renderEma < 0.0 ? avg : renderEma * 0.9 + avg * 0.1;
+					int now = Environment.TickCount;
+					if (renderEma > 24.0)
+					{
+						if (emaHighSince == 0) emaHighSince = now;
+						else if (!throttled && interval < 33 && now - emaHighSince >= 5000)
+						{
+							throttled = true;
+							emaLowSince = 0;
+							Log.Info(string.Format("авто-троттлинг: рендер тяжёлый (EMA={0:F1} мс/кадр) — ограничиваю FPS до ~30", renderEma));
+							return Math.Max(interval, 34);
+						}
+					}
+					else
+					{
+						emaHighSince = 0;
+					}
+					if (throttled)
+					{
+						if (renderEma < 12.0)
+						{
+							if (emaLowSince == 0) emaLowSince = now;
+							else if (now - emaLowSince >= 15000)
+							{
+								throttled = false;
+								emaLowSince = 0;
+								Log.Info(string.Format("авто-троттлинг: нагрузка упала (EMA={0:F1} мс/кадр) — ограничение снято", renderEma));
+							}
+						}
+						else
+						{
+							emaLowSince = 0;
+						}
+					}
+				}
+			}
+			throttlePrimed = true;
+			throttleLastFrames = frames;
+			throttleLastMs = ms;
+			return interval;
+		}
+
+		private void OpenStats()
+		{
+			if (statsWindow != null && !statsWindow.IsDisposed)
+			{
+				statsWindow.Activate();
+				return;
+			}
+			var form = new StatsForm(this);
+			form.FormClosed += delegate { statsWindow = null; };
+			statsWindow = form;
+			Log.Info("открыто окно статистики");
+			form.Show(this);
+		}
+
 		private void Frame()
 		{
 			if (pauseUntil.HasValue && DateTime.UtcNow >= pauseUntil.Value) TogglePause();
@@ -592,7 +682,7 @@ namespace WinterDesktop
 			double num = Math.Min(1.0 / 30.0, totalSeconds - last);
 			last = totalSeconds;
 			bool onBattery = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
-			int num2 = FramePolicy.Interval(preferences.Performance, onBattery, preferences.AutoEconomy, Suspended, AllCovered, paused);
+			int num2 = Throttle(FramePolicy.Interval(preferences.Performance, onBattery, preferences.AutoEconomy, Suspended, AllCovered, paused));
 			if (frameInterval != num2)
 			{
 				frameInterval = num2;

@@ -94,28 +94,61 @@ namespace WinterDesktop
 			}
 		}
 
+		// Кэш спрайтов снежинок: одна и та же точка рисуется тысячами раз за кадр,
+		// поэтому вместо FillEllipse на каждый flake используем готовые Bitmap по ключу (размер, квантованная альфа).
+		private static readonly Dictionary<long, Bitmap> FlakeSprites = new Dictionary<long, Bitmap>();
+
+		private const int FlakeSpriteCap = 2048;
+
+		private static Bitmap GetFlakeSprite(int size, int alpha)
+		{
+			long key = ((long)size << 16) | (uint)alpha;
+			Bitmap sprite;
+			if (!FlakeSprites.TryGetValue(key, out sprite))
+			{
+				if (FlakeSprites.Count >= FlakeSpriteCap)
+				{
+					foreach (KeyValuePair<long, Bitmap> stale in FlakeSprites) stale.Value.Dispose();
+					FlakeSprites.Clear();
+				}
+				sprite = new Bitmap(size, size);
+				using (Graphics sg = Graphics.FromImage(sprite))
+				{
+					sg.SmoothingMode = SmoothingMode.AntiAlias;
+					using (SolidBrush sb = new SolidBrush(Color.FromArgb(alpha, 255, 255, 255)))
+					{
+						sg.FillEllipse(sb, 0f, 0f, size - 1f, size - 1f);
+					}
+				}
+				FlakeSprites[key] = sprite;
+			}
+			return sprite;
+		}
+
 		private static void DrawFlakes(Graphics g, World world)
 		{
-			using (SolidBrush solidBrush = new SolidBrush(Color.White))
+			foreach (ScreenArea screen2 in world.Screens)
 			{
-				foreach (ScreenArea screen2 in world.Screens)
+				GraphicsState gstate = g.Save();
+				g.SetClip(screen2.SnowArea, CombineMode.Intersect);
+				foreach (Rectangle windowCover in world.WindowCovers)
 				{
-					GraphicsState gstate = g.Save();
-					g.SetClip(screen2.SnowArea, CombineMode.Intersect);
-					foreach (Rectangle windowCover in world.WindowCovers)
-					{
-						g.ExcludeClip(windowCover);
-					}
-					foreach (Flake flake in world.Flakes)
-					{
-						if (flake.Screen == screen2 && !(flake.Y + flake.Radius < (float)screen2.SnowArea.Top) && !(flake.Y - flake.Radius >= (float)screen2.SnowArea.Bottom))
-						{
-							solidBrush.Color = Color.FromArgb((int)flake.Alpha, 255, 255, 255);
-							g.FillEllipse(solidBrush, flake.X - flake.Radius, flake.Y - flake.Radius, flake.Radius * 2f, flake.Radius * 2f);
-						}
-					}
-					g.Restore(gstate);
+					g.ExcludeClip(windowCover);
 				}
+				foreach (Flake flake in world.Flakes)
+				{
+					if (flake.Screen == screen2 && !(flake.Y + flake.Radius < (float)screen2.SnowArea.Top) && !(flake.Y - flake.Radius >= (float)screen2.SnowArea.Bottom))
+					{
+						int alpha = (int)flake.Alpha;
+						if (alpha <= 0) continue; // полностью прозрачные не рисуем
+						// альфу квантуем шагом 16 — визуальных отличий нет, а кэш остаётся крошечным
+						int bucket = Math.Min(255, ((alpha + 8) >> 4) << 4);
+						int size = (int)Math.Ceiling(flake.Radius * 2f);
+						if (size < 1) size = 1;
+						g.DrawImageUnscaled(GetFlakeSprite(size, bucket), (int)(flake.X - flake.Radius), (int)(flake.Y - flake.Radius));
+					}
+				}
+				g.Restore(gstate);
 			}
 		}
 		private static void DrawLights(Graphics g, World world, Surface separate)

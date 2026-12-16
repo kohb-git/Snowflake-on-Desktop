@@ -10,6 +10,7 @@ namespace WinterDesktop
 	internal sealed class SwitchToggle : CheckBox
 	{
 		private readonly Timer anim = new Timer { Interval = 8 };
+		private bool hovered;
 		private double pos;
 		private double animFrom;
 		private int animStartMs;
@@ -67,6 +68,20 @@ namespace WinterDesktop
 			Size = new Size(trackW + (int)(8 * u) + textWidth + 4, Math.Max(Font.Height + (int)(6 * u), (int)(26 * u)));
 		}
 
+		protected override void OnMouseEnter(EventArgs e)
+		{
+			hovered = true;
+			Invalidate();
+			base.OnMouseEnter(e);
+		}
+
+		protected override void OnMouseLeave(EventArgs e)
+		{
+			hovered = false;
+			Invalidate();
+			base.OnMouseLeave(e);
+		}
+
 		protected override void OnTextChanged(EventArgs e)
 		{
 			base.OnTextChanged(e);
@@ -91,7 +106,9 @@ namespace WinterDesktop
 			// UserPaint skips the framework background pass; without an explicit
 			// clear the animation timer accumulates stale ClearType pixels in the
 			// double buffer (ghosted, doubled label text). Paint our own backdrop.
-			using (var bg = new SolidBrush(BackColor))
+			// На hover подсвечиваем подложку, чтобы переключатель ощущался живым как в Fluent.
+			Color backdrop = hovered ? Blend(BackColor, Color.White, 0.05) : BackColor;
+			using (var bg = new SolidBrush(backdrop))
 				g.FillRectangle(bg, ClientRectangle);
 			g.SmoothingMode = SmoothingMode.AntiAlias;
 			float u = Font == null || Font.Height <= 0 ? 1f : Font.Height / 19f;

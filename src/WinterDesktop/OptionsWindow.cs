@@ -21,6 +21,10 @@ namespace WinterDesktop
         private readonly RoundedButton themeButton=new RoundedButton {Dock=DockStyle.Bottom,Height=40,AccessibleName="Сменить тему"};
         private Button selected;
         private readonly Preferences draft;
+        // Анимация смены страниц: контент новой страницы мягко «всплывает» на место (150 мс, ease-out).
+        private readonly Timer pageAnim = new Timer { Interval = 8 };
+        private Panel animHost;
+        private int animFromTop, animToTop, animStartMs;
 
 		private readonly Func<Preferences, bool, bool> commit;
 
@@ -52,7 +56,17 @@ namespace WinterDesktop
             railPanel.Controls.Add(sidebar);
             themeButton.Dock=DockStyle.None;
             themeButton.IconOnly=true;
-            Disposed+=delegate { hints.Dispose(); if(backdrop!=null)backdrop.Dispose(); };
+            Disposed+=delegate { hints.Dispose(); pageAnim.Stop(); pageAnim.Dispose(); if(backdrop!=null)backdrop.Dispose(); };
+            pageAnim.Tick += delegate {
+                var host=animHost;
+                if(host==null || host.IsDisposed){ pageAnim.Stop(); return; }
+                double t=(Environment.TickCount-animStartMs)/150.0;
+                if(t>1)t=1;
+                int pad=(int)Math.Round(animFromTop+(animToTop-animFromTop)*(1-Math.Pow(1-t,3)));
+                var cur=host.Padding;
+                host.Padding=new Padding(cur.Left,pad,cur.Right,cur.Bottom);
+                if(t>=1){ pageAnim.Stop(); animHost=null; }
+            };
             var brand=new Panel {Dock=DockStyle.Top, Height=76};
             var wordmark=new Label {Text="Snowlit",AutoSize=true,Font=new Font("Segoe UI",14,FontStyle.Bold),Location=new Point(10,46)};
             brand.Controls.Add(wordmark);
@@ -570,8 +584,30 @@ namespace WinterDesktop
         private void SelectPage(Button button)
         {
             selected=button;
-            foreach(Control page in pages.Controls) page.Visible=page==((Control)button.Tag).Parent;
+            Control target=null;
+            foreach(Control page in pages.Controls){
+                bool on=page==((Control)button.Tag).Parent;
+                if(on)target=page;
+                page.Visible=on;
+            }
+            StartPageAnim(target);
             ApplyColors(this);
+        }
+
+        private void StartPageAnim(Control host)
+        {
+            // Короткий сдвиг контента сверху вниз при появлении страницы — лёгкий «Fluent-style» переход.
+            if(!(host is Panel p) || !Visible)
+            {
+                pageAnim.Stop(); animHost=null; return;
+            }
+            var cur=p.Padding;
+            animFromTop=cur.Top+14;
+            animToTop=cur.Top;
+            host.Padding=new Padding(cur.Left,animFromTop,cur.Right,cur.Bottom);
+            animStartMs=Environment.TickCount;
+            pageAnim.Stop();
+            pageAnim.Start();
         }
 
         private void ApplyColors(Control control)

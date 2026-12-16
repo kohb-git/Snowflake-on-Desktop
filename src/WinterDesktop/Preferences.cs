@@ -68,8 +68,26 @@ namespace WinterDesktop
 
 		internal static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuietSnow", "settings.txt");
 
+		/// <summary>True, если система оформлена в тёмной теме (AppsUseLightTheme=0). На других ОС — false.</summary>
+		internal static bool SystemPrefersDark()
+		{
+			try
+			{
+				using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+				{
+					object value = key == null ? null : key.GetValue("AppsUseLightTheme");
+					if (value is int)
+						return ((int)value) == 0;
+				}
+			}
+			catch { }
+			return false;
+		}
+
 		internal static Preferences Load(string path)
 		{
+			// При самом первом запуске (файла настроек ещё нет) подстраиваем тему лаунчера под систему.
+			bool firstRun = !File.Exists(path);
 			Preferences preferences = new Preferences();
 			try
 			{
@@ -100,6 +118,10 @@ namespace WinterDesktop
 			if (preferences.Intensity < 0)
 			{
 				preferences.Intensity = ((preferences.Snowfall == 0) ? 50 : ((preferences.Snowfall == 2) ? 170 : 100));
+			}
+			if (firstRun && SystemPrefersDark())
+			{
+				preferences.DarkLauncher = true;
 			}
 			return preferences;
 		}
