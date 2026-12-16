@@ -25,21 +25,21 @@ namespace WinterDesktop
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.FromArgb(30, 41, 40);
-            ForeColor = Color.FromArgb(226, 235, 232);
+            BackColor = Theme.Dark().Background;
+            ForeColor = Theme.Dark().Ink;
             Font = new Font("Segoe UI", 9f);
             ShowIcon = false;
 
             var layout = new TableLayoutPanel {
                 Dock = DockStyle.Fill, Padding = new Padding(14),
-                ColumnCount = 2, RowCount = 8, BackColor = Color.FromArgb(30, 41, 40)
+                ColumnCount = 2, RowCount = 8, BackColor = Theme.Dark().Background
             };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44));
 
             Control MakeRow(int row, string caption, out Label value)
             {
-                var name = new Label { Text = caption, AutoSize = true, Margin = new Padding(3, 6, 10, 3), ForeColor = Color.FromArgb(158, 178, 173) };
+                var name = new Label { Text = caption, AutoSize = true, Margin = new Padding(3, 6, 10, 3), ForeColor = Theme.Dark().Muted };
                 value = new Label { Text = "—", AutoSize = true, Margin = new Padding(3, 6, 3, 3), Font = new Font("Consolas", 9.5f) };
                 layout.Controls.Add(name, 0, row);
                 layout.Controls.Add(value, 1, row);

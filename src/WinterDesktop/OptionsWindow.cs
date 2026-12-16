@@ -71,7 +71,7 @@ namespace WinterDesktop
             var wordmark=new Label {Text="Snowlit",AutoSize=true,Font=new Font("Segoe UI",14,FontStyle.Bold),Location=new Point(10,46)};
             brand.Controls.Add(wordmark);
             brand.Paint+=delegate(object sender,PaintEventArgs e){
-                using(var line=new Pen(draft.DarkLauncher?Color.FromArgb(58,74,71):Color.FromArgb(121,147,133)))
+                using(var line=new Pen(Theme.Current(draft.DarkLauncher,draft.Autumn).Separator))
                     e.Graphics.DrawLine(line,6,brand.Height-1,brand.Width-6,brand.Height-1);
             };
             var fold=new RoundedButton { IconOnly=true,TabIndex=0 };
@@ -574,10 +574,7 @@ namespace WinterDesktop
         // Season-aware accent used by page titles and ApplyColors.
         private Color accentHint()
         {
-            bool dark=draft.DarkLauncher;
-            return draft.Autumn
-                ? (dark?Color.FromArgb(237,177,132):Color.FromArgb(142,74,44))
-                : (dark?Color.FromArgb(144,204,192):Color.FromArgb(44,105,95));
+            return Theme.Current(draft.DarkLauncher,draft.Autumn).Accent;
         }
 
         private void SelectPage(Button button)
@@ -620,46 +617,46 @@ namespace WinterDesktop
                 hints.SetToolTip(themeButton,themeButton.Text);
             }
             bool active=control==selected || control==AcceptButton;
-            Color background=dark?Color.FromArgb(30,39,42):Color.FromArgb(186,203,190);
-            Color rail=dark?Color.FromArgb(23,31,34):Color.FromArgb(145,168,155);
-            Color ink=dark?Color.FromArgb(233,239,234):Color.FromArgb(29,44,37);
+            Theme.Palette theme=Theme.Current(dark,draft.Autumn);
+            Color background=theme.Background;
+            Color rail=theme.Rail;
+            Color ink=theme.Ink;
             Color accent=accentHint();
             control.BackColor=active?accent:nav?rail:background;
-            control.ForeColor=active?(dark?Color.FromArgb(32,43,42):Color.White):ink;
+            control.ForeColor=active?theme.OnAccent:ink;
             var title=control as Label; if(title!=null && Equals(title.Tag,"pagetitle"))title.ForeColor=accent;
             var button=control as RoundedButton;
             if(button!=null){
                 if(!active && button.Parent!=sidebar)
-                    button.BackColor=dark?Color.FromArgb(50,62,64):Color.FromArgb(203,217,202);
+                    button.BackColor=theme.Control;
                 if(button.Parent==sidebar){
                     button.BackColor=rail;button.ForeColor=ink;
                     button.NavAccent=accent;
-                    button.NavInk=dark?accent:(draft.Autumn?Color.FromArgb(79,38,21):Color.FromArgb(18,58,52));
+                    button.NavInk=dark?accent:theme.NavInk;
                     button.CurrentPage=active;
                 }
-                button.Edge=active?accent:button.Parent==sidebar?rail:
-                    dark?Color.FromArgb(91,109,107):Color.FromArgb(108,133,118);
+                button.Edge=active?accent:button.Parent==sidebar?rail:theme.Edge;
                 if(button.Toolbar){button.BackColor=rail; button.Edge=rail;} button.Invalidate();
             }
             var scroll=control as PageScrollRail; if(scroll!=null){scroll.Accent=accent;scroll.Invalidate();}
             var slider=control as LauncherSlider;
             if(slider!=null){
                 slider.Accent=accent;
-                slider.Rail=dark?Color.FromArgb(84,102,100):Color.FromArgb(134,155,142);
+                slider.Rail=theme.SliderRail;
                 slider.Invalidate();
             }
             var toggle=control as SwitchToggle;
             if(toggle!=null){
                 toggle.Accent=accent;
-                toggle.RailColor=dark?Color.FromArgb(84,102,100):Color.FromArgb(134,155,142);
+                toggle.RailColor=theme.SliderRail;
                 toggle.Invalidate();
             }
             var choice=control as LauncherChoice;
             if(choice!=null){
                 choice.Accent=accent;
-                choice.AccentText=dark?Color.FromArgb(32,43,42):Color.White;
-                choice.BackColor=dark?Color.FromArgb(50,62,64):Color.FromArgb(203,217,202);
-                choice.Edge=dark?Color.FromArgb(91,109,107):Color.FromArgb(108,133,118);
+                choice.AccentText=theme.OnAccent;
+                choice.BackColor=theme.Control;
+                choice.Edge=theme.Edge;
                 choice.Invalidate();
             }
             foreach(Control child in control.Controls) ApplyColors(child);

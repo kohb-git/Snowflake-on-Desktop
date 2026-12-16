@@ -15,8 +15,9 @@ namespace WinterDesktop
 		private double animFrom;
 		private int animStartMs;
 
-		internal Color Accent = Color.FromArgb(44, 105, 95);
-		internal Color RailColor = Color.FromArgb(134, 155, 142);
+		// Defaults are overwritten by OptionsWindow.ApplyColors via Theme; kept in sync for safety.
+		internal Color Accent = Color.FromArgb(37, 99, 158);
+		internal Color RailColor = Color.FromArgb(166, 186, 205);
 
 		internal SwitchToggle()
 		{
