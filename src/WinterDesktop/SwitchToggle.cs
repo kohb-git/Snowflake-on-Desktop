@@ -88,6 +88,11 @@ namespace WinterDesktop
 		protected override void OnPaint(PaintEventArgs e)
 		{
 			Graphics g = e.Graphics;
+			// UserPaint skips the framework background pass; without an explicit
+			// clear the animation timer accumulates stale ClearType pixels in the
+			// double buffer (ghosted, doubled label text). Paint our own backdrop.
+			using (var bg = new SolidBrush(BackColor))
+				g.FillRectangle(bg, ClientRectangle);
 			g.SmoothingMode = SmoothingMode.AntiAlias;
 			float u = Font == null || Font.Height <= 0 ? 1f : Font.Height / 19f;
 			int trackW = (int)(38 * u);
