@@ -395,7 +395,6 @@ namespace WinterDesktop
 				draft.AutoEconomy = b;
 			});
 			startup.Text = "Запускать при входе в Windows";
-			startup.AutoSize = true;
 			startup.Checked = RunAtLogin.Enabled;
 			flowLayoutPanel.Controls.Add(startup);
 			Note(flowLayoutPanel, "Автозапуск использует файл из текущей папки. Если переместите приложение, выключите и снова включите эту настройку.\n\nВо время сна и блокировки анимация приостанавливается. Полноэкранные приложения скрывают эффект на своём мониторе. Реальная частота кадров зависит от нагрузки.");

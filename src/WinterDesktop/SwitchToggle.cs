@@ -60,12 +60,32 @@ namespace WinterDesktop
 			if (t >= 1) { pos = Checked ? 1.0 : 0.0; anim.Stop(); Invalidate(); }
 		}
 
-		private void Recalc()
+		private Size CalcSize()
 		{
 			float u = Font == null || Font.Height <= 0 ? 1f : Font.Height / 19f;
 			int trackW = (int)(38 * u);
+			// +6u px slack: GDI rounding between MeasureText and DrawText must never
+			// eat into the label (EndEllipsis would truncate otherwise).
 			int textWidth = string.IsNullOrEmpty(Text) ? 0 : TextRenderer.MeasureText(Text, Font).Width;
-			Size = new Size(trackW + (int)(8 * u) + textWidth + 4, Math.Max(Font.Height + (int)(6 * u), (int)(26 * u)));
+			return new Size(trackW + (int)(8 * u) + textWidth + Math.Max(4, (int)(6 * u)),
+				Math.Max(Font.Height + (int)(6 * u), (int)(26 * u)));
+		}
+
+		private void Recalc()
+		{
+			// NOTE: never enable AutoSize on this control — the stock CheckBox
+			// auto-sizing sizes for the classic glyph, not our 38px track+text,
+			// and clips long labels. Recalc() owns the size here.
+			Size = CalcSize();
+		}
+
+		protected override void OnSizeChanged(EventArgs e)
+		{
+			base.OnSizeChanged(e);
+			// Self-heal: if a layout engine (e.g. AutoSize) shrinks us below the
+			// size our label needs, restore it. Converges after one extra pass.
+			Size want = CalcSize();
+			if (Size != want) Size = want;
 		}
 
 		protected override void OnMouseEnter(EventArgs e)
