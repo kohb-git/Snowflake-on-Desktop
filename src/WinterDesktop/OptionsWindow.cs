@@ -531,6 +531,10 @@ namespace WinterDesktop
         {
             var panel=new SettingsPage { Dock=DockStyle.Fill, Visible=false, AutoScroll=true,
                 FlowDirection=FlowDirection.TopDown, WrapContents=false, Padding=new Padding(18,14,12,12) };
+            // Clamp is reversible: remember each child's wanted width so controls that were
+            // squeezed during handle creation (tiny ClientSize on hidden pages) are restored
+            // once the page becomes visible. Fixes QA bug #1 (combo cut to 128px).
+            var wantedWidth=new System.Collections.Generic.Dictionary<Control,int>();
             panel.Layout+=delegate {
                 int width=panel.ClientSize.Width-panel.Padding.Horizontal-SystemInformation.VerticalScrollBarWidth-2;
                 if(width<=0)return;
@@ -538,7 +542,12 @@ namespace WinterDesktop
                     int limit=Math.Max(1,width-child.Margin.Horizontal);
                     if(child is Label) child.MaximumSize=new Size(Math.Min(490,limit),0);
                     else if(name=="Гирлянда" && (child is PreviewPanel || child is TrackBar || child is TableLayoutPanel))child.Width=limit;
-                    else if(child.Width>limit)child.Width=limit;
+                    else{
+                        int wanted;
+                        if(!wantedWidth.TryGetValue(child,out wanted))wanted=wantedWidth[child]=Math.Max(1,child.Width);
+                        else if(wanted<child.Width)wanted=wantedWidth[child]=child.Width;
+                        child.Width=Math.Min(wanted,limit);
+                    }
                 }
             };
             var host=new Panel {Dock=DockStyle.Fill,Visible=false};
