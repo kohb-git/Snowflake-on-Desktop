@@ -697,6 +697,13 @@ namespace WinterDesktop
 				DropDownStyle = ComboBoxStyle.DropDownList
 			};
 			c.Items.AddRange(items);
+			// Ширина по самому длинному пункту, чтобы длинные подписи не обрезались (QA 2.1)
+			int widest = 0;
+			foreach (string s in items) {
+				int m = TextRenderer.MeasureText(s, c.Font).Width;
+				if (m > widest) widest = m;
+			}
+			c.Width = Math.Max(470, Math.Min(widest + 52, 680));
 			c.SelectedIndex = value;
 			c.SelectedIndexChanged += delegate
 			{
