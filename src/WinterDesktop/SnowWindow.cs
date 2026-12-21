@@ -421,11 +421,11 @@ namespace WinterDesktop
 					break;
 				case 1: // Новый год
 					name = "Новый год";
-					p.Season = 0; p.Garland = true; p.Intensity = 130; p.Twinkle = 150; p.LampSize = 110; p.Brightness = 100;
+					p.Snowfall = 1; p.Season = 0; p.Garland = true; p.Intensity = 130; p.Twinkle = 150; p.LampSize = 110; p.Brightness = 100;
 					break;
 				case 2: // Осень
 					name = "Осень";
-					p.Season = 3; p.LeafPiles = true; p.LeafIntensity = 120; p.Garland = false; p.Intensity = 60;
+					p.Snowfall = 1; p.Season = 3; p.LeafPiles = true; p.LeafIntensity = 120; p.Garland = false; p.Intensity = 60;
 					break;
 				case 3: // Снежная буря
 					name = "Снежная буря";
