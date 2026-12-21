@@ -394,6 +394,27 @@ namespace WinterDesktop
 			{
 				draft.AutoEconomy = b;
 			});
+			// Бета 2.1: расписание активности снега
+			var hourNames = new string[24];
+			for (int h = 0; h < 24; h++) hourNames[h] = h.ToString("00") + ":00";
+			Note(flowLayoutPanel, "Расписание активности снега");
+			Toggle(flowLayoutPanel, "Показывать снег только в заданное время", draft.SchedEnabled, delegate(bool b)
+			{
+				draft.SchedEnabled = b;
+			});
+			Choice(flowLayoutPanel, "Снег начинается с", hourNames, draft.SchedStartHour, delegate(int v)
+			{
+				draft.SchedStartHour = v;
+			});
+			Choice(flowLayoutPanel, "Снег заканчивается в (совпадает с началом — весь день)", hourNames, draft.SchedEndHour, delegate(int v)
+			{
+				draft.SchedEndHour = v;
+			});
+			Toggle(flowLayoutPanel, "Только по выходным", draft.SchedWeekendsOnly, delegate(bool b)
+			{
+				draft.SchedWeekendsOnly = b;
+			});
+			Note(flowLayoutPanel, "Расписание работает по местному времени компьютера. Поддерживается переход через полночь (например, с 20:00 до 08:00). Когда расписание выключено, снег работает круглосуточно.");
 			startup.Text = "Запускать при входе в Windows";
 			startup.Checked = RunAtLogin.Enabled;
 			flowLayoutPanel.Controls.Add(startup);

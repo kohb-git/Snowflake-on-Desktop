@@ -66,6 +66,24 @@ namespace WinterDesktop
 
 		internal bool AutoEconomy = true;
 
+		// Бета 2.1: расписание активности снега
+		internal bool SchedEnabled;
+		internal int SchedStartHour = 20;
+		internal int SchedEndHour = 8;
+		internal bool SchedWeekendsOnly;
+
+		/// <summary>True, если текущее время попадает в окно активности снега. Без расписания — всегда true; поддерживает переход через полночь; start==end — весь день.</summary>
+		internal bool SchedActiveNow()
+		{
+			if (!SchedEnabled) return true;
+			DateTime now = DateTime.Now;
+			if (SchedWeekendsOnly && now.DayOfWeek != DayOfWeek.Saturday && now.DayOfWeek != DayOfWeek.Sunday) return false;
+			int start = SchedStartHour, end = SchedEndHour;
+			if (start == end) return true;
+			int hour = now.Hour;
+			return start < end ? hour >= start && hour < end : hour >= start || hour < end;
+		}
+
 		internal static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuietSnow", "settings.txt");
 
 		/// <summary>True, если система оформлена в тёмной теме (AppsUseLightTheme=0). На других ОС — false.</summary>
@@ -252,6 +270,8 @@ namespace WinterDesktop
 						Sway = result;
 					}
 					break;
+				case "schedStart": SchedStartHour=Math.Max(0,Math.Min(23,result)); break;
+				case "schedEnd": SchedEndHour=Math.Max(0,Math.Min(23,result)); break;
 				}
 			}
 			if (array[0].StartsWith("screen.") && int.TryParse(array[1],out result) && result >= 1 && result <= 4) Modes[array[0].Substring(7)] = result;
@@ -279,6 +299,8 @@ namespace WinterDesktop
 				case "autoEconomy":
 					AutoEconomy = result2;
 					break;
+				case "schedEnabled": SchedEnabled=result2; break;
+				case "schedWeekendsOnly": SchedWeekendsOnly=result2; break;
 				}
 			}
 		}
@@ -287,7 +309,7 @@ namespace WinterDesktop
 		{
 			var extra = new System.Text.StringBuilder();
 			foreach (var pair in Modes) extra.Append("\nscreen.").Append(pair.Key).Append("=").Append(pair.Value);
-			return extra.ToString() + "\nwindPosition="+WindPosition + "\ncompactRail="+CompactRail + "\nleafIntensity="+LeafIntensity+"\nleafPiles="+LeafPiles + "\ndarkLauncher=" + DarkLauncher + "\nseason="+Season+"\npetals="+PetalDensity+"\nfireflies="+FireflyDensity + "\ncordOffset=" + CordOffset + "\nsagPercent=" + SagPercent + "\nintensity=" + Intensity + "\nopacity=" + Opacity + "\nperformance=" + Performance + "\ntheme=" + Theme + "\nlampSize=" + LampSize + "\nbrightness=" + Brightness + "\nlastTwinkle=" + LastTwinkle + "\ntwinkle=" + Twinkle + "\nsway=" + Sway + "\nground=" + Ground + "\nwindows=" + Windows + "\nmelt=" + Melt + "\nsettle=" + Settle + "\nautoEconomy=" + AutoEconomy + "\nseasonAuto=" + SeasonAuto;
+			return extra.ToString() + "\nwindPosition="+WindPosition + "\ncompactRail="+CompactRail + "\nleafIntensity="+LeafIntensity+"\nleafPiles="+LeafPiles + "\ndarkLauncher=" + DarkLauncher + "\nseason="+Season+"\npetals="+PetalDensity+"\nfireflies="+FireflyDensity + "\ncordOffset=" + CordOffset + "\nsagPercent=" + SagPercent + "\nintensity=" + Intensity + "\nopacity=" + Opacity + "\nperformance=" + Performance + "\ntheme=" + Theme + "\nlampSize=" + LampSize + "\nbrightness=" + Brightness + "\nlastTwinkle=" + LastTwinkle + "\ntwinkle=" + Twinkle + "\nsway=" + Sway + "\nground=" + Ground + "\nwindows=" + Windows + "\nmelt=" + Melt + "\nsettle=" + Settle + "\nautoEconomy=" + AutoEconomy + "\nseasonAuto=" + SeasonAuto + "\nschedEnabled=" + SchedEnabled + "\nschedStart=" + SchedStartHour + "\nschedEnd=" + SchedEndHour + "\nschedWeekendsOnly=" + SchedWeekendsOnly;
 		}
 	}
 }

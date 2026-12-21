@@ -301,6 +301,14 @@ namespace WinterDesktop
 			});
 			var snow = seasonMenu = new ToolStripMenuItem();
 			contextMenuStrip.Items.Add(snow);
+			var presetsMenu = new ToolStripMenuItem("Пресеты");
+			string[] presetNames = { "Минимализм", "Новый год", "Осень", "Снежная буря" };
+			for (int i = 0; i < presetNames.Length; i++)
+			{
+				int id = i;
+				presetsMenu.DropDownItems.Add(presetNames[i], null, delegate { ApplyPreset(id); });
+			}
+			contextMenuStrip.Items.Add(presetsMenu);
 			snow.DropDownItems.Add("Пауза на 30 минут", null, delegate { PauseFor(30); });
 			snow.DropDownItems.Add("Пауза на 2 часа", null, delegate { PauseFor(120); });
 			snow.DropDownItems.Add(new ToolStripSeparator());
@@ -398,6 +406,41 @@ namespace WinterDesktop
 		}
 
 		private DateTime? pauseUntil;
+		private bool lastSchedOff;
+
+		// Бета 2.1: встроенные пресеты оформления
+		private void ApplyPreset(int id)
+		{
+			var p = preferences;
+			string name;
+			switch (id)
+			{
+				case 0: // Минимализм
+					name = "Минимализм";
+					p.Snowfall = 0; p.Intensity = 50; p.Garland = false; p.Performance = 1; p.Sway = 60; p.Twinkle = 100;
+					break;
+				case 1: // Новый год
+					name = "Новый год";
+					p.Season = 0; p.Garland = true; p.Intensity = 130; p.Twinkle = 150; p.LampSize = 110; p.Brightness = 100;
+					break;
+				case 2: // Осень
+					name = "Осень";
+					p.Season = 3; p.LeafPiles = true; p.LeafIntensity = 120; p.Garland = false; p.Intensity = 60;
+					break;
+				case 3: // Снежная буря
+					name = "Снежная буря";
+					p.Snowfall = 2; p.Intensity = 200; p.Sway = 180; p.WindPosition = 15; p.Garland = true; p.Twinkle = 120;
+					break;
+				default:
+					return;
+			}
+			SavePreferences();
+			ApplyPreferences();
+			Render();
+			Log.Info("пресет применён: " + name);
+			tray.ShowBalloonTip(2500, "snowlit", "Пресет «" + name + "» применён", ToolTipIcon.Info);
+		}
+
 		private void PauseFor(int minutes)
 		{
 			if (!paused) TogglePause();
@@ -677,6 +720,15 @@ namespace WinterDesktop
 		private void Frame()
 		{
 			if (pauseUntil.HasValue && DateTime.UtcNow >= pauseUntil.Value) TogglePause();
+			bool schedOff = !preferences.SchedActiveNow();
+			if (schedOff != lastSchedOff)
+			{
+				lastSchedOff = schedOff;
+				Log.Info(schedOff ? "расписание: вне окна активности — снег остановлен" : "расписание: началось окно активности");
+				if (schedOff) world.Clear();
+				UpdateTrayLabels();
+				Render();
+			}
 			if (preferences.SeasonAuto && DateTime.Today != calendarDay) BeginInvoke((Action)ResolveCalendarSeason);
 			double totalSeconds = clock.Elapsed.TotalSeconds;
 			double num = Math.Min(1.0 / 30.0, totalSeconds - last);
@@ -700,7 +752,7 @@ namespace WinterDesktop
 					clockPeriod = Native.timeBeginPeriod(1u) == 0;
 				}
 			}
-			world.MotionEffectsEnabled = !paused && !Suspended;
+			world.MotionEffectsEnabled = !paused && !Suspended && !schedOff;
 			if (Suspended)
 			{
 				UpdateMouseAccess();
@@ -713,7 +765,7 @@ namespace WinterDesktop
 			}
 			WindowTracking.FrameRefresh(this);
 			UpdateMouseAccess();
-			if (!paused && !AllCovered && num > 0.0)
+			if (!paused && !schedOff && !AllCovered && num > 0.0)
 			{
 				int num3 = Math.Max(1, (int)Math.Ceiling(num * 120.0));
 				float dt = (float)(num / (double)num3);
@@ -722,7 +774,7 @@ namespace WinterDesktop
 					world.Step(dt);
 				}
 			}
-			bool flag = paused || AllCovered;
+			bool flag = paused || AllCovered || schedOff;
 			if (!flag || !lastInactive || lastRenderedLayout != world.LayoutVersion)
 			{
 				Render();
