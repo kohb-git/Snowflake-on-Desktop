@@ -54,11 +54,12 @@ namespace WinterDesktop
         private static void ShowResult(Version latest, Form owner)
         {
             Version installed = new Version(typeof(UpdateCheck).Assembly.GetName().Version.ToString(3));
-            if (latest <= installed) {
-                MessageBox.Show("Установлена версия " + installed + ". Более новых выпусков нет.", "snowlit");
+            string product=FileVersionInfo.GetVersionInfo(typeof(UpdateCheck).Assembly.Location).ProductVersion;
+            if (latest < installed || (latest == installed && !product.StartsWith(installed+"-",StringComparison.Ordinal))) {
+                MessageBox.Show("Установлена версия " + product + ". Более новых выпусков нет.", "snowlit");
                 return;
             }
-            string message = "Доступна версия " + latest + ". Установлена " + installed + ". Скачать, проверить и установить обновление? После установки snowlit перезапустится.";
+            string message = "Доступна версия " + latest + ". Установлена " + product + ". Скачать, проверить и установить обновление? После установки snowlit перезапустится.";
             if (MessageBox.Show(message, "snowlit · Проверить обновления",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
             checking=true;

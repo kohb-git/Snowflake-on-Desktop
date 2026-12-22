@@ -14,6 +14,15 @@ namespace WinterDesktop
 				UpdateInstaller.Finish(args[1],args[2]);
 				return;
 			}
+			Log.Init();
+			Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+			{
+				Log.Error("необработанное исключение UI-потока", e.Exception);
+			};
+			AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+			{
+				Log.Error("фатальное необработанное исключение", e.ExceptionObject as Exception);
+			};
 			UpdateInstaller.CleanOldDownloads();
 			bool createdNew;
 			using (new Mutex(initiallyOwned: true, "Local\\WinterDesktop.SoftSnow.v2", out createdNew))
@@ -35,10 +44,17 @@ namespace WinterDesktop
 					}
 					Application.EnableVisualStyles();
 					Application.SetCompatibleTextRenderingDefault(defaultValue: false);
-					Application.Run(new SnowWindow());
+					var desktop=new SnowWindow();
+                    if(Array.IndexOf(args,"--background")<0)
+                        desktop.Shown += delegate { desktop.BeginInvoke((Action)desktop.OpenOptions); };
+                    Log.Info("приложение запущено");
+                    Application.Run(desktop);
+                    Log.MarkCleanExit();
+					Log.Info("приложение завершено штатно");
 				}
 				catch (Exception ex2)
 				{
+					Log.Error("сбой приложения", ex2);
 					try
 					{
 						string directoryName = Path.GetDirectoryName(Preferences.FilePath);

@@ -32,7 +32,7 @@ namespace WinterDesktop
 			{
 				if (enabled)
 				{
-					registryKey.SetValue("QuietSnow", "\"" + Application.ExecutablePath + "\"");
+					registryKey.SetValue("QuietSnow", "\"" + Application.ExecutablePath + "\" --background");
 				}
 				else
 				{

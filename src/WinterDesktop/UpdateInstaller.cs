@@ -83,6 +83,14 @@ namespace WinterDesktop
         {
             using(Process.Start(new ProcessStartInfo(file,args){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(file)})){}
         }
+        private static bool CanReplace(string target)
+        {
+            Version previous=AssemblyName.GetAssemblyName(target).Version;
+            Version next=Assembly.GetExecutingAssembly().GetName().Version;
+            return previous<next || (previous==next &&
+                FileVersionInfo.GetVersionInfo(target).ProductVersion.StartsWith(previous.ToString(3)+"-",StringComparison.Ordinal) &&
+                Application.ProductVersion==next.ToString(3));
+        }
         internal static void Finish(string target,string parentId)
         {
             string stage=null, backup=null;
@@ -91,7 +99,7 @@ namespace WinterDesktop
                 if(!string.Equals(Path.GetDirectoryName(Application.ExecutablePath),Cache,StringComparison.OrdinalIgnoreCase) ||
                    !string.Equals(Path.GetExtension(target),".exe",StringComparison.OrdinalIgnoreCase) ||
                    FileVersionInfo.GetVersionInfo(target).ProductName!="snowlit" ||
-                   AssemblyName.GetAssemblyName(target).Version>=Assembly.GetExecutingAssembly().GetName().Version)
+                   !CanReplace(target))
                     throw new InvalidDataException("Файл назначения не является предыдущей версией snowlit.");
                 int pid=int.Parse(parentId);
                 Process parent=null;

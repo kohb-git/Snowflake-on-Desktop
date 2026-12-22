@@ -2,6 +2,7 @@
 
 | Версия / Version | Русский | English |
 | --- | --- | --- |
+| [2.0.1-beta](docs/releases/2.0.1-beta.md) (pre-release) | Пресеты оформления и расписание активности снега. | Style presets and a snow activity schedule. |
 | [1.4.3](docs/releases/1.4.3.md) | Санта с упряжкой и подарками, которые приземляются на окна и сугробы. | Santa flies by with gifts that land on windows and snowdrifts. |
 | [1.4.2](docs/releases/1.4.2.md) | При пробуксовке заднее колесо выбрасывает снег. | A spinning rear wheel kicks up snow when the car loses traction. |
 | [1.4.1](docs/releases/1.4.1.md) | Окна перекрывают снег, выброшенный трактором. | Windows now hide snow thrown by the tractor. |

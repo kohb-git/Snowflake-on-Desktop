@@ -1,11 +1,11 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-[assembly: AssemblyFileVersion("1.4.3.0")]
-[assembly: AssemblyInformationalVersion("1.4.3")]
+[assembly: AssemblyFileVersion("2.0.1.0")]
+[assembly: AssemblyInformationalVersion("2.0.1-beta")]
 [assembly: AssemblyProduct("snowlit")]
 [assembly: AssemblyTitle("snowlit")]
-[assembly: AssemblyVersion("1.4.3.0")]
+[assembly: AssemblyVersion("2.0.1.0")]
 
 
 
