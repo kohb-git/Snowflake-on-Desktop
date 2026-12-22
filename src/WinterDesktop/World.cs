@@ -68,6 +68,8 @@ namespace WinterDesktop
 		internal float SwayStrength = 1f;
 
 		internal bool GarlandEnabled;
+		// Бета 2.1: позиция курсора в координатах рабочего стола — для реакции гирлянды на курсор
+		internal PointF CursorPos = new PointF(-9999f, -9999f);
 		internal readonly WarmSeasons Warm=new WarmSeasons();
         internal readonly AutumnScene Autumn = new AutumnScene();
 		internal Preferences Display = new Preferences();

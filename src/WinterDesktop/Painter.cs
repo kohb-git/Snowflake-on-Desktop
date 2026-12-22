@@ -276,7 +276,18 @@ namespace WinterDesktop
 							float angle=Math.Max(-35f, Math.Min(35f, -surface.CordSwaySpeed[i]*0.45f + surface.GarlandSwing*(float)Math.Cos((i+num2)*0.8)));
 							Color baseColor = ((world.GarlandTheme == 1) ? Color.FromArgb(255, 221, 152) : ((world.GarlandTheme == 2) ? Color.FromArgb(165, 222, 255) : BulbColors[(i * num + k) % BulbColors.Length]));
 							float num3 = ((world.TwinkleSpeed == 0f) ? 1f : GarlandBrightness(time * (double)world.TwinkleSpeed, i * num + k)) * world.LightLevel;
-							LampSprites.Draw(g,baseColor,num3,x,y,world.LampScale,angle);
+							float scale = world.LampScale;
+							// Бета 2.1: лампочки рядом с курсором загораются полной яркостью и слегка увеличиваются
+							float cdx = x - world.CursorPos.X, cdy = y - world.CursorPos.Y;
+							float dist = (float)Math.Sqrt(cdx * cdx + cdy * cdy);
+							if (dist < 56f)
+							{
+								float proximity = 1f - dist / 56f;
+								proximity = proximity * proximity * (3f - 2f * proximity);
+								num3 = Math.Min(1f, num3 + proximity);
+								scale *= 1f + 0.35f * proximity;
+							}
+							LampSprites.Draw(g,baseColor,num3,x,y,scale,angle);
 						}
 					}
 				}

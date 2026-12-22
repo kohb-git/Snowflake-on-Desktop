@@ -360,6 +360,14 @@ namespace WinterDesktop
 				try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
 				catch (Win32Exception) { MessageBox.Show(url, "snowlit"); }
 			});
+			help.DropDownItems.Add("Сообщить о баге…", null, delegate
+			{
+				// Бета 2.1: быстрый bug report на GitHub с предзаполненной шапкой (версия, ОС, сезон)
+				string body = "### Что произошло?\n\n(опишите проблему)\n\n### Как повторить\n\n1. \n\n---\nSnowlit 2.0.2-beta · Windows " + Environment.OSVersion.Version + " · сезон: " + SeasonNames[preferences.Season];
+				string url = "https://github.com/kohb-git/Snowflake-on-Desktop/issues/new?body=" + Uri.EscapeDataString(body);
+				try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+				catch (Win32Exception) { MessageBox.Show(url, "snowlit"); }
+			});
 			help.DropDownItems.Add("Краткая справка", null, delegate
 			{
 				MessageBox.Show("Запуск: достаточно одного EXE. Установка и интернет не нужны.\n\nПравый щелчок по значку Snowlit в трее — меню.\nДвойной щелчок — пауза; Ctrl+Shift+Q — выход, если сочетание свободно.\n\nВ разделе «Сезоны» выберите зиму, весну, лето или осень и нажмите «Применить». Событие можно запустить из меню текущего сезона в трее. Эффекты на отдельных мониторах настраиваются в разделе «Экраны». Активное полноэкранное окно скрывает эффект на своём мониторе.\n\nДля обновления завершите старую версию через трей. Если включён автозапуск, нажмите «Применить» в настройках новой версии.\nНастройки сохраняются в %LOCALAPPDATA%\\QuietSnow. Перед удалением отключите автозапуск.", "snowlit · Справка", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
@@ -728,6 +736,11 @@ namespace WinterDesktop
 				if (schedOff) world.Clear();
 				UpdateTrayLabels();
 				Render();
+			}
+			// Бета 2.1: позиция курсора для реакции гирлянды
+			{
+				Point mouse = Cursor.Position;
+				world.CursorPos = new PointF(mouse.X - desktop.Left, mouse.Y - desktop.Top);
 			}
 			if (preferences.SeasonAuto && DateTime.Today != calendarDay) BeginInvoke((Action)ResolveCalendarSeason);
 			double totalSeconds = clock.Elapsed.TotalSeconds;
