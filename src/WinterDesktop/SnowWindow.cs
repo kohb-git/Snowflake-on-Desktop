@@ -862,6 +862,8 @@ namespace WinterDesktop
 		protected override void OnFormClosed(FormClosedEventArgs e)
 		{
 			closing = true;
+			// Бета 2.1: запись штатного выхода — QA может отличить его от нештатного завершения (taskkill/краш)
+			Log.Info("штатный выход приложения");
 			garlandWindow.Dispose();
 			if (options != null)
 			{
