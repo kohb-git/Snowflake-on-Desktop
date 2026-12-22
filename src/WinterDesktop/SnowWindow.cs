@@ -363,7 +363,7 @@ namespace WinterDesktop
 			help.DropDownItems.Add("Сообщить о баге…", null, delegate
 			{
 				// Бета 2.1: быстрый bug report на GitHub с предзаполненной шапкой (версия, ОС, сезон)
-				string body = "### Что произошло?\n\n(опишите проблему)\n\n### Как повторить\n\n1. \n\n---\nSnowlit 2.0.2-beta · Windows " + Environment.OSVersion.Version + " · сезон: " + SeasonNames[preferences.Season];
+				string body = "### Что произошло?\n\n(опишите проблему)\n\n### Как повторить\n\n1. \n\n---\nSnowlit 2.0.2-beta · Windows " + Native.OsVersionString() + " · сезон: " + SeasonNames[preferences.Season];
 				string url = "https://github.com/kohb-git/Snowflake-on-Desktop/issues/new?body=" + Uri.EscapeDataString(body);
 				try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
 				catch (Win32Exception) { MessageBox.Show(url, "snowlit"); }

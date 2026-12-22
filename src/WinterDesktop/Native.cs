@@ -15,6 +15,37 @@ namespace WinterDesktop
 			internal RECT CaretRect;
 		}
 
+		[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+		internal struct OSVERSIONINFO
+		{
+			public int dwOSVersionInfoSize;
+			public int dwMajorVersion;
+			public int dwMinorVersion;
+			public int dwBuildNumber;
+			public int dwPlatformId;
+			[MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+			public string szCSDVersion;
+		}
+
+		[DllImport("ntdll.dll")]
+		private static extern int RtlGetVersion(ref OSVERSIONINFO info);
+
+		/// <summary>Реальная версия ОС (без app.manifest Environment.OSVersion врёт и возвращает 6.2 на Win10/11). QA 2.1 №2.</summary>
+		internal static string OsVersionString()
+		{
+			try
+			{
+				OSVERSIONINFO info = new OSVERSIONINFO();
+				info.dwOSVersionInfoSize = Marshal.SizeOf(typeof(OSVERSIONINFO));
+				if (RtlGetVersion(ref info) == 0)
+				{
+					return info.dwMajorVersion + "." + info.dwMinorVersion + "." + info.dwBuildNumber;
+				}
+			}
+			catch { }
+			return Environment.OSVersion.Version.ToString();
+		}
+
 		[DllImport("user32.dll")]
 		private static extern bool GetGUIThreadInfo(uint threadId, ref GuiThreadInfo info);
 
