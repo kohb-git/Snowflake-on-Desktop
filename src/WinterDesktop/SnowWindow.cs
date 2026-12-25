@@ -363,7 +363,7 @@ namespace WinterDesktop
 			help.DropDownItems.Add("Сообщить о баге…", null, delegate
 			{
 				// Бета 2.1: быстрый bug report на GitHub с предзаполненной шапкой (версия, ОС, сезон)
-				string body = "### Что произошло?\n\n(опишите проблему)\n\n### Как повторить\n\n1. \n\n---\nSnowlit 2.0.2-beta · Windows " + Native.OsVersionString() + " · сезон: " + SeasonNames[preferences.Season];
+				string body = "### Что произошло?\n\n(опишите проблему)\n\n### Как повторить\n\n1. \n\n---\nSnowlit 2.0.2 · Windows " + Native.OsVersionString() + " · сезон: " + SeasonNames[preferences.Season];
 				string url = "https://github.com/kohb-git/Snowflake-on-Desktop/issues/new?body=" + Uri.EscapeDataString(body);
 				try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
 				catch (Win32Exception) { MessageBox.Show(url, "snowlit"); }
@@ -374,7 +374,7 @@ namespace WinterDesktop
 			});
 			help.DropDownItems.Add("О приложении", null, delegate
 			{
-				MessageBox.Show("Snowlit 2.0 · бета\nЧетыре сезона на рабочем столе.\n\nДвойной щелчок по значку — пауза.\nCtrl+Shift+Q — выход.\nНастройки сохраняются кнопкой «Применить».\nРаботает без интернета и установки.", "snowlit", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+				MessageBox.Show("Snowlit 2.0.2\nЧетыре сезона на рабочем столе.\n\nДвойной щелчок по значку — пауза.\nCtrl+Shift+Q — выход.\nНастройки сохраняются кнопкой «Применить».\nРаботает без интернета и установки.", "snowlit", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			});
 			exitItem = new ToolStripMenuItem("Выход · Ctrl+Shift+Q", null, delegate
 			{
